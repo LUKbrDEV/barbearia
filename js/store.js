@@ -36,7 +36,7 @@
     : /indisponivel/i.test(m) ? "Agenda indisponível no momento." : /limite_plano/i.test(m) ? "Seu plano não permite mais barbeiros ativos. Troque de plano em Assinatura."
     : /sem estoque/i.test(m) ? "Sem estoque suficiente desse produto." : /atendimento invalido/i.test(m) ? "Esse atendimento não é seu."
     : /slug/i.test(m) ? "Esse endereço já está em uso." : /convite/i.test(m) ? "Convite inválido ou já usado."
-    : /plano nao cobre/i.test(m) ? "Seu plano não cobre esse serviço." : /plano esgotado/i.test(m) ? "Você já usou todos os cortes do seu plano neste período."
+    : /plano nao cobre/i.test(m) ? "Seu plano não cobre esse serviço." : /plano dia/i.test(m) ? "Seu plano não vale nesse dia da semana. Escolha outro dia." : /plano esgotado/i.test(m) ? "Você já usou todos os cortes do seu plano neste período."
     : /plano fora do periodo/i.test(m) ? "Essa data fica fora do período pago do seu plano." : /plano invalido/i.test(m) ? "Código do plano inválido ou plano ainda não ativado pela barbearia."
     : /telefone invalido/i.test(m) ? "Digite um WhatsApp válido, com DDD." : /muitos pedidos/i.test(m) ? "Muitos pedidos agora. Tente daqui a pouco." : /lancamentos_conta_fixa_id_competencia/i.test(m) ? "Essa conta já foi paga neste mês." : /JWT|token/i.test(m) ? "Sessão expirada. Entre novamente." : /Failed to fetch|NetworkError/i.test(m) ? "Sem conexão com a internet." : m;
   async function sb(path, opt = {}) {
@@ -64,7 +64,7 @@
       const r = await rpc("dados_publicos", { p_slug: slug }); if (!r) return null;
       r.b.config = Object.assign({}, window.DEFAULT_CONFIG, r.b.config || {}); r.profs = r.profs || [];
       r.produtos = (r.produtos || []).map(p => Object.assign(p, { preco: Number(p.preco) }));
-      r.pacotes = (r.pacotes || []).map(p => Object.assign(p, { preco: Number(p.preco), servicos: p.servicos || [] })); return r;
+      r.pacotes = (r.pacotes || []).map(p => Object.assign(p, { preco: Number(p.preco), servicos: p.servicos || [], dias: p.dias || [] })); return r;
     },
     async ocupados(slug, de, ate) { return ((await rpc("horarios_ocupados", { p_slug: slug, p_de: de, p_ate: ate })) || []).map(x => ({ prof: x.prof, data: x.data, ini: t5(x.ini), fim: t5(x.fim) })); },
     async agendar(slug, r) {
@@ -72,7 +72,7 @@
       return r.codigo ? await rpc("agendar_plano", Object.assign(p, { p_codigo: r.codigo })) : await rpc("agendar", p);
     },
     async pedirAssinatura(slug, pacote, nome, tel) { return await rpc("pedir_assinatura", { p_slug: slug, p_pacote: pacote, p_nome: nome, p_tel: tel }); },
-    async meuPlano(slug, codigo) { const r = await rpc("meu_plano", { p_slug: slug, p_codigo: codigo }); if (r && r.pacote) r.pacote.preco = Number(r.pacote.preco); return r; },
+    async meuPlano(slug, codigo) { const r = await rpc("meu_plano", { p_slug: slug, p_codigo: codigo }); if (r && r.pacote) Object.assign(r.pacote, { preco: Number(r.pacote.preco), dias: r.pacote.dias || [] }); return r; },
     async statusCliente(ids) { return ids.length ? (await rpc("status_agendamentos", { p_ids: ids })) || [] : []; },
     async cancelar(id, token) { await rpc("cancelar_agendamento", { p_id: id, p_token: token }); },
     async slugLivre(slug) { return slugOk(slug) && !!(await rpc("slug_disponivel", { p_slug: slug })); },
@@ -143,9 +143,9 @@
       return ((await sb(`/rest/v1/vendas?barbearia_id=eq.${q(bid)}&data=gte.${de}&data=lte.${ate}${profId ? "&prof_id=eq." + q(profId) : ""}&order=data,criado_em`, { auth: true })) || [])
         .map(v => Object.assign(v, { preco: Number(v.preco) }));
     },
-    async pacotes(bid) { return ((await sb(`/rest/v1/pacotes?barbearia_id=eq.${q(bid)}&order=ordem,preco`, { auth: true })) || []).map(p => Object.assign(p, { preco: Number(p.preco), servicos: p.servicos || [] })); },
+    async pacotes(bid) { return ((await sb(`/rest/v1/pacotes?barbearia_id=eq.${q(bid)}&order=ordem,preco`, { auth: true })) || []).map(p => Object.assign(p, { preco: Number(p.preco), servicos: p.servicos || [], dias: p.dias || [] })); },
     async salvarPacote(bid, p) {
-      const body = { nome: p.nome, descricao: p.descricao || "", preco: p.preco, cortes: p.cortes, servicos: p.servicos || [], ativo: p.ativo !== false, ordem: p.ordem || 0 };
+      const body = { nome: p.nome, descricao: p.descricao || "", preco: p.preco, cortes: p.cortes, servicos: p.servicos || [], dias: p.dias || [], ativo: p.ativo !== false, ordem: p.ordem || 0 };
       if (p.id) await sb(`/rest/v1/pacotes?id=eq.${q(p.id)}`, { method: "PATCH", auth: true, body });
       else await sb("/rest/v1/pacotes", { method: "POST", auth: true, body: Object.assign({ barbearia_id: bid }, body), headers: { Prefer: "return=minimal" } });
     },

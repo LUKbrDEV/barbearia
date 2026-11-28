@@ -107,6 +107,7 @@
       <div class="pac-cards">${pacs.map((pc, i) => `<div class="pac-card${pacs.length > 1 && i === pacs.length - 1 ? " destaque" : ""}">
         <b class="pac-nome">${esc(pc.nome)}</b><div class="pac-preco">${money(pc.preco)}<small>/mês</small></div>
         <p class="pac-cortes"><b>${pc.cortes} ${pc.cortes === 1 ? "atendimento" : "atendimentos"}</b> por mês · sai por ${money(pc.preco / pc.cortes)} cada</p>
+        ${pc.dias.length ? `<p class="pac-serv">Dias: ${esc(U.diasTxt(pc.dias))}</p>` : ""}
         <p class="pac-serv">Vale para: ${pc.servicos.length ? esc(pc.servicos.map(id => (cfg.servicos.find(s => s.id === id) || {}).nome).filter(Boolean).join(", ")) : "qualquer serviço"}</p>
         ${pc.descricao ? `<p class="pac-desc">${esc(pc.descricao)}</p>` : ""}
         <button class="btn pac-btn" data-assinar="${esc(pc.id)}">Quero assinar</button></div>`).join("")}</div>
@@ -160,7 +161,7 @@
     const resta = Math.max(0, pc.cortes - p.usados);
     return `<div class="meu-plano ativo"><small>Seu plano · código ${esc(p.codigo)}</small><b>${esc(pc.nome)}</b>
       <div class="mp-barra" role="img" aria-label="${p.usados} de ${pc.cortes} usados"><i style="width:${Math.min(100, p.usados / pc.cortes * 100)}%"></i></div>
-      <p><b>${resta}</b> de ${pc.cortes} ${pc.cortes === 1 ? "atendimento disponível" : "atendimentos disponíveis"} até ${esc(ateTxt(p.ciclo_fim))}</p>
+      <p><b>${resta}</b> de ${pc.cortes} ${pc.cortes === 1 ? "atendimento disponível" : "atendimentos disponíveis"} até ${esc(ateTxt(p.ciclo_fim))}${(pc.dias || []).length ? ` · vale ${esc(U.diasTxt(pc.dias))}` : ""}</p>
       ${resta && A.liberada(atual.b, U.hoje()) ? `<a class="btn btn-mini" href="/${esc(atual.slug)}/agendar" data-link>Agendar com o plano</a>` : ""}</div>`;
   }
   async function desenharMeuPlano(box) {
@@ -257,11 +258,11 @@
     plano = pl && pl.status === "ativa" && pl.pacote && (pl.ciclos || []).some(x => x.usados < pl.pacote.cortes) ? pl : null;
     const ult = meusDaqui().slice().sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))[0];
     const ultServ = ult && cfg.servicos.find(s => s.id === ult.servico_id || s.nome === ult.servico), ultProf = ult && profs.find(p => p.id === ult.prof_id || p.nome === ult.prof);
-    $("#atalhoAg").innerHTML = (plano ? `<label class="usar-plano"><input type="checkbox" id="usarPlano" checked><span><b>Usar meu plano</b><small>${esc(plano.pacote.nome)} · ${Math.max(0, plano.pacote.cortes - plano.usados)} de ${plano.pacote.cortes} disponíveis${plano.ciclo_fim ? " até " + esc(ateTxt(plano.ciclo_fim)) : ""}</small></span></label>` : "")
+    $("#atalhoAg").innerHTML = (plano ? `<label class="usar-plano"><input type="checkbox" id="usarPlano" checked><span><b>Usar meu plano</b><small>${esc(plano.pacote.nome)} · ${Math.max(0, plano.pacote.cortes - plano.usados)} de ${plano.pacote.cortes} disponíveis${plano.ciclo_fim ? " até " + esc(ateTxt(plano.ciclo_fim)) : ""}${(plano.pacote.dias || []).length ? " · vale " + esc(U.diasTxt(plano.pacote.dias)) : ""}</small></span></label>` : "")
       + (ultServ && !st.serv ? `<button type="button" class="chip repetir" id="btnRepetir">↻ Repetir: ${esc(ultServ.nome)}${varios && ultProf ? " com " + esc(ultProf.nome) : ""}</button>` : "");
     if (plano) $("#escServ").querySelectorAll("input[name=serv]").forEach(i => { if (cobre(plano.pacote, i.value)) i.nextElementSibling.insertAdjacentHTML("beforeend", `<em class="op-plano">no plano</em>`); });
     const rp = $("#btnRepetir"); if (rp) rp.onclick = () => { pre = { serv: ultServ.id, prof: varios && ultProf ? ultProf.id : "" }; agendar(); };
-    const up = $("#usarPlano"); if (up) up.onchange = atualizar;
+    const up = $("#usarPlano"); if (up) up.onchange = () => { desenharDias(); desenharHoras(); atualizar(); };
     desenharDias(); desenharHoras(); atualizar();
     const f = $("#fAg");
     f.onchange = e => {
@@ -283,8 +284,8 @@
   function desenharDias() {
     const h0 = U.hoje(); let html = "";
     for (let i = 0; i < atual.cfg.diasAgenda; i++) {
-      const d = A.addDays(h0, i), dt = A.parseYMD(d), rr = calc(d), fechado = rr.fechado || !rr.slots.some(x => x.livre);
-      html += `<label class="op ${fechado ? "fechado" : ""}"><input type="radio" name="dia" value="${d}" ${st.dia === d ? "checked" : ""}><span><small>${i === 0 ? "hoje" : i === 1 ? "amanhã" : dt.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}</small><b>${dt.getDate()}</b><small>${dt.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></span></label>`;
+      const d = A.addDays(h0, i), dt = A.parseYMD(d), rr = calc(d), fora = !diaNoPlano(d), fechado = fora || rr.fechado || !rr.slots.some(x => x.livre);
+      html += `<label class="op ${fechado ? "fechado" : ""}${fora ? " fora-plano" : ""}"${fora ? ` title="O seu plano não vale neste dia"` : ""}><input type="radio" name="dia" value="${d}" ${st.dia === d ? "checked" : ""}><span><small>${i === 0 ? "hoje" : i === 1 ? "amanhã" : dt.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}</small><b>${dt.getDate()}</b><small>${dt.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></span></label>`;
     }
     $("#escDia").innerHTML = html;
     if (!st.dia || $(`#escDia input[value="${st.dia}"]`).closest(".op").classList.contains("fechado")) {
@@ -300,7 +301,9 @@
     if (st.hora && !livres.some(x => x.hora === st.hora)) st.hora = null;
     box.innerHTML = r.slots.map(x => `<label class="op ${x.livre ? "" : "ocupado"}"><input type="radio" name="hora" value="${x.hora}" ${x.livre ? "" : "disabled"} ${st.hora === x.hora ? "checked" : ""}><span>${x.hora}</span></label>`).join("");
   }
-  const usaPlano = s => !!(plano && s && $("#usarPlano") && $("#usarPlano").checked && cobre(plano.pacote, s.id));
+  const planoMarcado = () => !!(plano && $("#usarPlano") && $("#usarPlano").checked);
+  const diaNoPlano = d => !d || !planoMarcado() || !(plano.pacote.dias || []).length || plano.pacote.dias.includes(A.parseYMD(d).getDay());
+  const usaPlano = s => !!(planoMarcado() && s && cobre(plano.pacote, s.id) && diaNoPlano(st.dia));
   function atualizar() {
     const s = atual.cfg.servicos.find(x => x.id === st.serv), nome = $("#inNome").value.trim(), varios = atual.profs.length > 1;
     if (varios) $("#fsProf").classList.toggle("travado", !s);
@@ -308,7 +311,7 @@
     $("#fsHora").classList.toggle("travado", !s || !st.dia);
     $("#fsNome").classList.toggle("travado", !st.hora);
     let r = "Escolha um serviço";
-    const precoTxt = s ? (usaPlano(s) ? "incluso no plano" : money(s.preco) + (plano && $("#usarPlano") && $("#usarPlano").checked ? " · fora do plano" : "")) : "";
+    const precoTxt = s ? (usaPlano(s) ? "incluso no plano" : money(s.preco) + (planoMarcado() ? " · fora do plano" : "")) : "";
     if (s) r = `<b>${esc(s.nome)}</b> · ${precoTxt}${varios ? " · " + esc(st.prof ? profSel().nome : "qualquer barbeiro") : ""}<br>` + (st.dia ? esc(fmtData(st.dia)) + (st.hora ? " às " + st.hora : " · escolha o horário") : "escolha o dia");
     $("#resumo").innerHTML = r;
     $("#btnConf").disabled = !(s && st.dia && st.hora && nome.length >= 2);

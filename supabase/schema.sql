@@ -604,6 +604,7 @@ create table if not exists assinatura_ciclos (
 );
 create index if not exists cic_idx on assinatura_ciclos (assinante_id, ini);
 
+alter table pacotes add column if not exists dias int[] not null default '{}';
 alter table agendamentos add column if not exists assinante_id uuid references assinantes on delete set null;
 alter table agendamentos add column if not exists valor_ref numeric(10,2);
 
@@ -667,7 +668,7 @@ begin
   select * into c from assinatura_ciclos where assinante_id = a.id and ini <= hoje_br() and fim > hoje_br() order by ini desc limit 1;
   select max(fim) into v_fim from assinatura_ciclos where assinante_id = a.id;
   return json_build_object('nome', a.nome, 'status', a.status, 'codigo', a.codigo,
-    'pacote', case when pc.id is null then null else json_build_object('id', pc.id, 'nome', pc.nome, 'cortes', pc.cortes, 'servicos', pc.servicos, 'preco', pc.preco) end,
+    'pacote', case when pc.id is null then null else json_build_object('id', pc.id, 'nome', pc.nome, 'cortes', pc.cortes, 'servicos', pc.servicos, 'dias', pc.dias, 'preco', pc.preco) end,
     'ciclo_ini', c.ini, 'ciclo_fim', c.fim, 'valido_ate', v_fim,
     'usados', case when c.id is null then 0 else usados_no_ciclo(a.id, c.ini, c.fim) end,
     'ciclos', coalesce((select json_agg(json_build_object('ini', x.ini, 'fim', x.fim, 'usados', usados_no_ciclo(a.id, x.ini, x.fim)) order by x.ini)
@@ -685,6 +686,7 @@ begin
   select * into pc from pacotes where id = a.pacote_id;
   if pc.id is null then raise exception 'plano invalido'; end if;
   if cardinality(pc.servicos) > 0 and not (p_servico = any(pc.servicos)) then raise exception 'plano nao cobre'; end if;
+  if cardinality(pc.dias) > 0 and not (extract(dow from p_data)::int = any(pc.dias)) then raise exception 'plano dia'; end if;
   select * into c from assinatura_ciclos where assinante_id = a.id and ini <= p_data and fim > p_data order by ini desc limit 1;
   if c.id is null then raise exception 'plano fora do periodo'; end if;
   if usados_no_ciclo(a.id, c.ini, c.fim) >= pc.cortes then raise exception 'plano esgotado'; end if;
@@ -723,7 +725,7 @@ create or replace function dados_publicos(p_slug text) returns json language sql
                        'foto_v', x.foto_v, 'esgotado', x.estoque is not null and x.estoque = 0) order by x.ordem, x.nome)
                        from produtos x where x.barbearia_id = b.id and x.ativo), '[]'::json),
     'pacotes', coalesce((select json_agg(json_build_object('id', k.id, 'nome', k.nome, 'descricao', k.descricao, 'preco', k.preco,
-                       'cortes', k.cortes, 'servicos', k.servicos) order by k.ordem, k.preco)
+                       'cortes', k.cortes, 'servicos', k.servicos, 'dias', k.dias) order by k.ordem, k.preco)
                        from pacotes k where k.barbearia_id = b.id and k.ativo), '[]'::json))
   from barbearias b where b.slug = lower(p_slug) $$;
 

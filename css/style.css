@@ -774,3 +774,11 @@ input[type=range],input[type=range]:focus{border:0;box-shadow:none;background:no
 .pac-servs{border:0;padding:0;margin:0;display:grid;gap:8px}
 .pac-servs legend{font-weight:600;font-size:14px;padding:0}
 .hero>.atalhos{grid-column:1/-1;margin-top:2px}
+.pac-dias{display:flex;flex-wrap:wrap;gap:6px}
+.pac-dias label{position:relative;cursor:pointer}
+.pac-dias input{position:absolute;opacity:0;pointer-events:none}
+.pac-dias span{display:grid;place-items:center;min-width:46px;min-height:40px;padding:0 8px;border-radius:8px;border:1px solid var(--borda);background:var(--cartao);font-weight:600;font-size:14px}
+.pac-dias input:checked+span{background:var(--verm);color:var(--verm-tx);border-color:transparent}
+.pac-dias input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.op.fora-plano span{position:relative}
+.op.fora-plano span::after{content:"fora do plano";position:absolute;left:0;right:0;bottom:3px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--verm);opacity:1}

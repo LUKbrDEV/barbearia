@@ -411,7 +411,7 @@
     box().innerHTML = `<div class="kpis"><div class="kpi"><small>Assinantes ativos</small><b>${ativos.length}</b></div><div class="kpi"><small>Receita mensal dos planos</small><b>${money(mrr)}</b></div>
         <div class="kpi"><small>Pedidos novos</small><b>${pend.length}</b></div></div>
       <div class="fin-sec" style="margin-top:6px"><div class="fin-cab"><h2>Seus planos</h2><button class="btn btn-mini" id="pNovo">+ Plano</button></div>
-        ${pacs.length ? pacs.map(p => `<div class="fin-item"><div><b>${esc(p.nome)}</b><small>${p.cortes} ${p.cortes === 1 ? "atendimento" : "atendimentos"} por mês · ${p.servicos.length ? esc(p.servicos.map(id => (cfg().servicos.find(s => s.id === id) || {}).nome).filter(Boolean).join(", ")) : "qualquer serviço"}</small></div>
+        ${pacs.length ? pacs.map(p => `<div class="fin-item"><div><b>${esc(p.nome)}</b><small>${p.cortes} ${p.cortes === 1 ? "atendimento" : "atendimentos"} por mês${p.dias.length ? " · " + esc(U.diasTxt(p.dias)) : ""} · ${p.servicos.length ? esc(p.servicos.map(id => (cfg().servicos.find(s => s.id === id) || {}).nome).filter(Boolean).join(", ")) : "qualquer serviço"}</small></div>
           <div class="fin-dir"><b>${money(p.preco)}<small style="display:inline"> /mês</small></b>${p.ativo ? "" : `<span class="tag">Oculto</span>`}</div><div class="fin-ac"><button class="btn btn-mini btn-sec" data-pac="${esc(p.id)}">Editar</button></div></div>`).join("")
           : `<p class="vazio">Crie um plano, por exemplo “Clube do Corte”: R$ 150 por mês com 4 cortes. Ele aparece na página da barbearia e o cliente pede para assinar.</p>`}</div>
       ${pend.length ? `<div class="fin-sec"><h2>Pedidos para confirmar</h2><p class="sub">Combine o pagamento com o cliente. Quando receber, toque em “Recebi o pagamento” para ativar.</p>${pend.map(linhaAss).join("")}</div>` : ""}
@@ -441,6 +441,9 @@
       <label>Atendimentos por mês<input name="cortes" type="number" inputmode="numeric" min="1" max="31" required value="${esc(p.cortes)}"></label>
       <fieldset class="full pac-servs"><legend>Vale para quais serviços?</legend><p class="sub" style="margin:0 0 6px">Deixe tudo desmarcado para valer em qualquer serviço.</p>
         ${cfg().servicos.map(s => `<label class="switch"><input type="checkbox" name="serv" value="${esc(s.id)}" ${p.servicos.includes(s.id) ? "checked" : ""}> ${esc(s.nome)} <small style="color:var(--mut);font-weight:400">${money(s.preco)}</small></label>`).join("")}</fieldset>
+      <fieldset class="full pac-servs"><legend>Em quais dias o assinante pode marcar?</legend><p class="sub" style="margin:0 0 6px">Desmarque sábado e domingo para o plano valer só no meio da semana.</p>
+        <div class="dias-sel pac-dias">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label><input type="checkbox" name="dia" value="${i}" ${!p.dias || !p.dias.length || p.dias.includes(i) ? "checked" : ""}><span>${DIAS[i].slice(0, 3)}</span></label>`).join("")}</div>
+        <button type="button" class="lnk" id="pcSemana" style="justify-self:start">Só de segunda a sexta</button></fieldset>
       <label class="full">Descrição (opcional)<input name="descricao" maxlength="160" value="${esc(p.descricao)}" placeholder="Ex.: Corte toda semana, agendando pelo app"></label>
       ${novo ? "" : `<label class="switch full"><input type="checkbox" name="ativo" ${p.ativo ? "checked" : ""}> Mostrar na página da barbearia</label>`}
       <p class="erro full" id="pcErro"></p><button class="btn full">Salvar</button>
@@ -449,10 +452,13 @@
     f.onsubmit = async e => {
       e.preventDefault(); const preco = Number(f.preco.value), cortes = Math.round(Number(f.cortes.value));
       if (!(preco >= 0) || !(cortes >= 1 && cortes <= 31)) { b.querySelector("#pcErro").textContent = "Confira o preço e a quantidade."; return; }
-      try { await S.salvarPacote(ctx.bid, { id: p.id, nome: f.nome.value.trim(), descricao: f.descricao.value.trim(), preco, cortes, servicos: [...f.querySelectorAll("[name=serv]:checked")].map(i => i.value), ativo: novo ? true : f.ativo.checked });
+      const dias = [...f.querySelectorAll("[name=dia]:checked")].map(i => Number(i.value));
+      if (!dias.length) { b.querySelector("#pcErro").textContent = "Escolha pelo menos um dia."; return; }
+      try { await S.salvarPacote(ctx.bid, { id: p.id, nome: f.nome.value.trim(), descricao: f.descricao.value.trim(), preco, cortes, servicos: [...f.querySelectorAll("[name=serv]:checked")].map(i => i.value), dias: dias.length === 7 ? [] : dias, ativo: novo ? true : f.ativo.checked });
         U.fecharModal(); U.toast("Plano salvo."); plan(); }
       catch (er) { b.querySelector("#pcErro").textContent = er.message; }
     };
+    b.querySelector("#pcSemana").onclick = () => f.querySelectorAll("[name=dia]").forEach(i => { i.checked = !["0", "6"].includes(i.value); });
     const del = b.querySelector("#pcDel");
     if (del) del.onclick = async () => { if (!confirm(`Excluir o plano “${p.nome}”? Para só esconder da página, desmarque “Mostrar na página”.`)) return;
       try { await S.removerPacote(ctx.bid, p.id); U.fecharModal(); U.toast("Plano excluído."); plan(); } catch (er) { b.querySelector("#pcErro").textContent = er.message; } };

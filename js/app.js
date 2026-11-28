@@ -4,6 +4,9 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = n => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const diasTxt = l => { const s = [...new Set(l || [])].sort(); if (!s.length || s.length === 7) return "todos os dias";
+    const k = s.join(); if (k === "1,2,3,4,5") return "segunda a sexta"; if (k === "1,2,3,4,5,6") return "segunda a sábado"; if (k === "0,6") return "sábado e domingo";
+    return s.map(i => DIAS[i].slice(0, 3).toLowerCase()).join(", "); };
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const fmtData = (s, longo) => A.parseYMD(s).toLocaleDateString("pt-BR", longo ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -148,7 +151,7 @@
   }
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register(url("/sw.js")).catch(() => {}); } catch {} }
 
-  window.UI = { $, esc, money, DIAS, ls, fmtData, cap, durTxt, soDig, wa, slugify, hoje, iniciais, toast, modal, fecharModal, baixar, ics, copiar,
+  window.UI = { $, esc, money, DIAS, diasTxt, ls, fmtData, cap, durTxt, soDig, wa, slugify, hoje, iniciais, toast, modal, fecharModal, baixar, ics, copiar,
     moldura, rodapeHTML, go, rota, partes, url, abs, BASE, standalone, manifestPara, manifestPadrao, ICON, planos, iconesDe };
   addEventListener("DOMContentLoaded", rota);
 }
