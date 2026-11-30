@@ -110,6 +110,10 @@
     fecharModal(); window.scrollTo(0, 0);
     const sub = subdominioSlug();
     const p = partes(), r = sub ? (p[1] || "") : (p[0] || "");
+    if (sub && r === "painel") {
+    location.replace(`https://${dominioRaiz()}/painel${location.search}${location.hash}`);
+    return;
+    }
     document.body.dataset.area = sub ? "cliente" : (r === "painel" ? "painel" : r === "admin" ? "admin" : !r || r === "cadastro" ? "site" : "cliente");
     if (window.Painel) window.Painel.parar && window.Painel.parar();
     if (window.Movimento) window.Movimento.parar();

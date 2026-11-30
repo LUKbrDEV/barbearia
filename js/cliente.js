@@ -31,8 +31,8 @@
     U.moldura({ marca: nome, marcaHref: base || "/", ativo: view, logo: ic && ic.i192, tabs: [
       { id: "inicio", txt: "Início", href: base || "/" }, { id: "agendar", txt: "Agendar", href: (base || "") + "/agendar" },
       { id: "meus", txt: "Meus", href: (base || "") + "/meus" }, { id: "info", txt: "Info", href: (base || "") + "/info" }] });
-    U.rodapeHTML(`<a href="/painel" data-link class="link-painel">Área do barbeiro</a><small class="lukdev">Agenda por <a href="${esc(U.linkBarbearia(slug)) ? "https://" + esc(U.dominioRaiz()) + "/" : "/"}" data-link>${esc(P.nome)}</a> · <a href="/privacidade/">Privacidade</a></small>`);
-    app().onclick = null;
+    const painelUrl = `https://${U.dominioRaiz()}/painel`;
+    U.rodapeHTML(`<a href="${esc(painelUrl)}" class="link-painel">Área do barbeiro</a><small class="lukdev">Agenda por <a href="https://${esc(U.dominioRaiz())}/" data-link>${esc(P.nome)}</a> · <a href="/privacidade/">Privacidade</a></small>`);    app().onclick = null;
     if (!A.liberada(d.b, U.hoje()) && view === "agendar") return pausada();
     ({ inicio, agendar, meus, info })[view]();
   }
