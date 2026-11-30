@@ -18,7 +18,7 @@
     document.querySelectorAll(".dominio").forEach(el => el.textContent = dominio());
     const wa = $("#waVendas");
     if (wa) { if (P.suporteWhatsapp) wa.href = U.wa(P.suporteWhatsapp, "Olá! Quero saber mais sobre o " + P.nome + "."); else wa.hidden = true; }
-    if (P.demoSlug) S.publico(P.demoSlug).then(d => { const l = $("#demoLink"); if (d && l) { l.hidden = false; l.setAttribute("href", U.url("/" + P.demoSlug)); l.dataset.raw = "/" + P.demoSlug; l.setAttribute("data-link", ""); } }).catch(() => {});
+    if (P.demoSlug) S.publico(P.demoSlug).then(d => { const l = $("#demoLink"); if (d && l) { l.hidden = false; l.href = U.linkBarbearia(P.demoSlug); l.removeAttribute("data-link"); } }).catch(() => {});
     const tr = $("#telasTrilho");
     if (tr) { const passo = d => tr.scrollBy({ left: d * (tr.querySelector(".tela").offsetWidth + 16), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       $("#telaAnt").onclick = () => passo(-1); $("#telaProx").onclick = () => passo(1);
@@ -26,7 +26,7 @@
     U.planos().then(l => { const el = $("#lPlanos"); if (el && l.length) el.innerHTML = cartoesPlanos(l, "/cadastro", "Começar teste grátis"); if (window.ScrollTrigger) ScrollTrigger.refresh(); }).catch(() => {});
     if (window.Movimento) requestAnimationFrame(() => window.Movimento.iniciar());
   }
-  const dominio = () => location.host + (window.BASE || "/");
+  const dominio = () => U.dominioRaiz();
   function cartoesPlanos(l, href, txt, atual) {
     const meio = Math.floor((l.length - 1) / 2);
     return l.map((p, i) => { const dest = atual ? p.id === atual : i === meio && l.length > 2;
@@ -47,7 +47,7 @@
       <label class="lbl">Nome da barbearia<input name="nome" required maxlength="60" placeholder="Ex.: Barbearia do Zé"></label>
       <label class="lbl">Endereço da sua página
         <input name="slug" required maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="ex.: barbearia-do-ze">
-        <small class="link-prev">Seu link: ${esc(dominio())}<b id="slugPrev">sua-barbearia</b></small>
+        <small class="link-prev">Seu link: https://<b id="slugPrev">sua-barbearia</b>.${esc(dominio())}/</small>
         <small id="slugMsg" class="dica"></small></label>
       <label class="lbl">Seu nome<input name="dono" required maxlength="40" autocomplete="name" placeholder="Como aparece para os clientes"></label>
       ${logado ? "" : `<label class="lbl">E-mail<input name="email" type="email" required autocomplete="email"></label>
@@ -61,7 +61,7 @@
     const checar = () => {
       clearTimeout(t); const s = f.slug.value; $("#slugPrev").textContent = s || "sua-barbearia";
       if (!s) { msg.textContent = ""; return; }
-      if (!S.slugOk(s)) { msg.textContent = "Use de 3 a 40 letras minúsculas, números e hífen."; msg.className = "dica ruim"; return; }
+      if (!S.slugOk(s)) { msg.textContent = "Use de 2 a 40 letras minúsculas, números e hífen."; msg.className = "dica ruim"; return; }
       msg.textContent = "Verificando…"; msg.className = "dica";
       t = setTimeout(async () => { const ok = await S.slugLivre(s).catch(() => false); if (f.slug.value !== s) return;
         msg.textContent = ok ? "Disponível" : "Já está em uso, tente outro."; msg.className = "dica " + (ok ? "bom" : "ruim"); }, 350);
@@ -72,7 +72,7 @@
       e.preventDefault(); const err = $("#cadErro"); err.textContent = "";
       const d = { nome: f.nome.value.trim(), slug: f.slug.value.trim(), nomeDono: f.dono.value.trim(), email: logado ? "" : f.email.value.trim(), senha: logado ? "" : f.senha.value };
       if (d.nome.length < 2 || !d.nomeDono || (!logado && !d.email.includes("@"))) { err.textContent = "Preencha todos os campos."; return; }
-      if (!S.slugOk(d.slug)) { err.textContent = "Escolha um endereço com 3 a 40 letras minúsculas, números e hífen."; return; }
+      if (!S.slugOk(d.slug)) { err.textContent = "Escolha um endereço com 2 a 40 letras minúsculas, números e hífen."; return; }
       if (!logado && d.senha.length < 6) { err.textContent = "A senha precisa de pelo menos 6 caracteres."; return; }
       const btn = $("#cadBtn"); btn.disabled = true; btn.textContent = "Criando…";
       try {

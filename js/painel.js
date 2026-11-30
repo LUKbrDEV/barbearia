@@ -103,7 +103,7 @@
     const extras = ["equipe", "serv", "prod", "plan", "hor", "assin", "aj"];
     const ic = U.iconesDe(ctx.bid, cfg().logo);
     U.moldura({ marca: ctx.b.nome, marcaHref: "/painel", tabs, ativo: extras.includes(aba) ? "mais" : aba, logo: ic && ic.i192,
-      acoes: `<a class="btn btn-mini btn-claro" href="/${esc(ctx.b.slug)}" data-link>Ver página</a>` });
+      acoes: `<a class="btn btn-mini btn-claro" href="${esc(U.linkBarbearia(ctx.b.slug))}">Ver página</a>` });
     $("#tabbar").onclick = e => { const t = e.target.closest("[data-tab]"); if (!t) return; e.preventDefault();
       if (t.dataset.tab === "mais") return menuMais(); aba = t.dataset.tab; desenhar(); };
     const se = A.statusEfetivo(ctx.b, U.hoje()), lib = A.liberada(ctx.b, U.hoje());
@@ -132,7 +132,7 @@
       : [];
     const b = U.modal(`<h2>${esc(ctx.b.nome)}</h2><p style="color:var(--mut);margin-top:-8px">${esc((S.usuario() || {}).email)} · ${dono() ? "Dono" : "Barbeiro"}</p>
       <div class="menu">${it.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("")}
-      <a href="/${esc(ctx.b.slug)}" data-link>Ver página da barbearia</a>
+      <a href="${esc(U.linkBarbearia(ctx.b.slug))}">Ver página da barbearia</a>
       ${ctx.acessos.length > 1 ? `<button data-k="trocar">Trocar de barbearia</button>` : ""}
       ${ctx.sup ? `<a href="/admin" data-link>Administração da plataforma</a>` : ""}
       <button data-k="sair" class="perigo">Sair</button></div>`);
@@ -178,7 +178,6 @@
   const agoraMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const faltaTxt = m => m <= 0 ? "agora" : m < 60 ? `em ${m} min` : `em ${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`;
 
-  // espaços livres do dia (só quando dá pra saber de qual barbeiro)
   function livresDoDia(ags, blq, profId) {
     const h = cfg().horarios[A.dow(dia)], prof = ctx.profs.find(p => p.id === profId);
     if (!h || !h.aberto || !prof || !A.trabalha(prof, dia) || dia < U.hoje()) return [];
@@ -265,7 +264,6 @@
     lista.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".ag-row[data-id]")) { e.preventDefault(); acao(e); } };
   }
 
-  // detalhes do atendimento, com todas as ações
   function abrirAg(a, vs, depois) {
     const b = U.modal(`<div id="agDet"><h2>${esc(a.nome)}</h2>
       <p class="ag-det">${esc(cap(fmtData(a.data, true)))} · <b>${esc(a.hora)}</b> (${esc(durTxt(a.dur))})<br>${esc(a.servico_nome)} · ${a.assinante_id ? "pelo plano (já pago)" : money(a.preco)}${ctx.profs.length > 1 ? " · " + esc(nomeProf(a.prof_id)) : ""}
@@ -378,7 +376,6 @@
     return subRel === "fin" ? financeiro() : relAtend();
   }
 
-  // ---------- planos de fidelidade ----------
   async function plan() {
     box().innerHTML = `<p class="vazio">Carregando…</p>`;
     let pacs, ass, usos;
@@ -497,7 +494,7 @@
         const cod = await S.criarAssinante(ctx.bid, { id, nome: f.nome.value.trim(), telefone: f.tel.value, pacote_id: pc.id });
         if (f.pago.checked) await S.renovarAssinante(id, pc.preco, true);
         U.modal(`<h2>Assinante salvo</h2><p>Mande o código para ${esc(f.nome.value.trim())}. Ele digita na página da barbearia em “Já assino e tenho um código” e passa a agendar pelo plano.</p><p class="codigo-grande">${esc(cod)}</p>
-          <div class="pilha">${f.tel.value.trim() ? `<a class="btn btn-ok" target="_blank" rel="noopener" href="${esc(wa(f.tel.value, `Olá! Seu plano ${pc.nome} na ${ctx.b.nome} está ${f.pago.checked ? "ativo" : "cadastrado"}. Para agendar pelo plano, abra ${location.origin}${U.url("/" + ctx.b.slug)} e use o código ${cod}.`))}">Enviar pelo WhatsApp</a>` : ""}<button class="btn btn-sec" data-fechar>Fechar</button></div>`);
+          <div class="pilha">${f.tel.value.trim() ? `<a class="btn btn-ok" target="_blank" rel="noopener" href="${esc(wa(f.tel.value, `Olá! Seu plano ${pc.nome} na ${ctx.b.nome} está ${f.pago.checked ? "ativo" : "cadastrado"}. Para agendar pelo plano, abra ${U.linkBarbearia(ctx.b.slug)} e use o código ${cod}.`))}">Enviar pelo WhatsApp</a>` : ""}<button class="btn btn-sec" data-fechar>Fechar</button></div>`);
         plan();
       } catch (er) { b.querySelector("#naErro").textContent = er.message; }
     };
@@ -523,7 +520,6 @@
     };
   }
 
-  // ---------- financeiro ----------
   const CAT_SAIDA = ["Aluguel", "Energia", "Água", "Internet e telefone", "Produtos e estoque", "Manutenção", "Marketing", "Impostos e taxas", "Salários e pró-labore", "Contador", "Equipamentos", "Outros"];
   const CAT_ENTRADA = ["Aluguel de cadeira", "Serviço fora da agenda", "Planos de fidelidade", "Outros"];
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -769,7 +765,7 @@
       const l = todos.filter(c => !q || c.nome.toLowerCase().includes(q) || U.soDig(c.tel).includes(q));
       $("#cLista").innerHTML = l.length ? `<p class="sub" style="margin-top:0">${l.length} cliente(s) nos últimos 12 meses</p>` + l.map(c => `<div class="cli"><div><b>${esc(c.nome)}</b>
         <small>${c.n} visita(s) · ${money(c.total)}${c.ult ? " · última " + esc(fmtData(c.ult)) : ""}${c.prox ? " · próximo " + esc(fmtData(c.prox)) : ""}${c.faltas ? " · " + c.faltas + " falta(s)" : ""}</small></div>
-        ${c.tel ? `<a class="btn btn-mini btn-ok" target="_blank" rel="noopener" href="${esc(wa(c.tel, `Olá ${c.nome}! Tudo certo? Bora agendar o próximo corte na ${ctx.b.nome}? ${U.abs("/" + ctx.b.slug)}`))}">WhatsApp</a>` : ""}</div>`).join("")
+        ${c.tel ? `<a class="btn btn-mini btn-ok" target="_blank" rel="noopener" href="${esc(wa(c.tel, `Olá ${c.nome}! Tudo certo? Bora agendar o próximo corte na ${ctx.b.nome}? ${U.linkBarbearia(ctx.b.slug)}`))}">WhatsApp</a>` : ""}</div>`).join("")
         : `<p class="vazio">Nenhum cliente encontrado.</p>`;
     };
     $("#cBusca").oninput = e => desenharL(e.target.value.trim().toLowerCase());
@@ -841,7 +837,7 @@
       $("#sLista").oninput = e => { const k = e.target.dataset.k; if (!k) return; const i = +e.target.closest("[data-i]").dataset.i; lista[i][k] = k === "preco" || k === "dur" ? Number(e.target.value) : e.target.value; };
       $("#sLista").onclick = e => {
         const it = e.target.closest("[data-i]"); if (!it) return; const i = +it.dataset.i;
-        if (e.target.dataset.m) { const j = i + Number(e.target.dataset.m); [lista[i], lista[j]] = [lista[j], lista[i]]; desenharS(); }
+        if (e.target.dataset.m) { const j = i + Number(e.target.m); [lista[i], lista[j]] = [lista[j], lista[i]]; desenharS(); }
         if (e.target.hasAttribute("data-del")) { lista.splice(i, 1); desenharS(); }
         if (e.target.hasAttribute("data-semfoto")) { lista[i].foto = null; fotoNoSalvo(lista[i].id, null); desenharS(); }
         if (e.target.hasAttribute("data-foto")) escolherArquivo(async arq => {
@@ -1147,7 +1143,7 @@
   }
 
   function aj() {
-    const c = cfg(), link = U.abs("/" + ctx.b.slug);
+    const c = cfg(), link = U.linkBarbearia(ctx.b.slug);
     const ic = U.iconesDe(ctx.bid, c.logo);
     const capa = c.capa && c.capa.v ? S.fotoURL(ctx.bid, "capa.webp", c.capa.v) : null, esc0 = c.capa && c.capa.escurecer != null ? c.capa.escurecer : 55;
     box().innerHTML = `<h2>Capa da página</h2>

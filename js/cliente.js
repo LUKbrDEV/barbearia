@@ -5,6 +5,8 @@
   let atual = null;
   const st = { serv: null, prof: "", dia: null, hora: null, busy: [] };
   let pre = null, plano = null;
+  const rotaBase = () => U.subdominioSlug() ? "" : "/" + atual.slug;
+  const rotaHref = sufixo => (rotaBase() || "") + sufixo;
 
   async function carregar(slug) {
     if (atual && atual.slug === slug && Date.now() - atual.carregado < 60000) return atual;
@@ -22,13 +24,14 @@
     try { d = await carregar(slug); }
     catch { const c = ls.get("bb_cache_" + slug, null); if (c) { atual = { slug, b: c.b, cfg: c.b.config, profs: c.profs, produtos: c.produtos || [], pacotes: c.pacotes || [], carregado: 0 }; d = atual; U.toast("Sem conexão: mostrando dados salvos."); } }
     if (!d) return naoEncontrada(slug);
-    const base = "/" + slug, nome = d.b.nome;
+    const emSub = !!U.subdominioSlug();
+    const base = emSub ? "" : "/" + slug, nome = d.b.nome;
     const ic = U.iconesDe(d.b.id, d.cfg.logo);
-    document.title = nome; U.manifestPara(nome, base, ic); ls.set("bb_ultima", slug);
-    U.moldura({ marca: nome, marcaHref: base, ativo: view, logo: ic && ic.i192, tabs: [
-      { id: "inicio", txt: "Início", href: base }, { id: "agendar", txt: "Agendar", href: base + "/agendar" },
-      { id: "meus", txt: "Meus", href: base + "/meus" }, { id: "info", txt: "Info", href: base + "/info" }] });
-    U.rodapeHTML(`<a href="/painel" data-link class="link-painel">Área do barbeiro</a><small class="lukdev">Agenda por <a href="/" data-link>${esc(P.nome)}</a> · <a href="/privacidade/">Privacidade</a></small>`);
+    document.title = nome; U.manifestPara(nome, emSub ? "/" : base, ic); ls.set("bb_ultima", slug);
+    U.moldura({ marca: nome, marcaHref: base || "/", ativo: view, logo: ic && ic.i192, tabs: [
+      { id: "inicio", txt: "Início", href: base || "/" }, { id: "agendar", txt: "Agendar", href: (base || "") + "/agendar" },
+      { id: "meus", txt: "Meus", href: (base || "") + "/meus" }, { id: "info", txt: "Info", href: (base || "") + "/info" }] });
+    U.rodapeHTML(`<a href="/painel" data-link class="link-painel">Área do barbeiro</a><small class="lukdev">Agenda por <a href="${esc(U.linkBarbearia(slug)) ? "https://" + esc(U.dominioRaiz()) + "/" : "/"}" data-link>${esc(P.nome)}</a> · <a href="/privacidade/">Privacidade</a></small>`);
     app().onclick = null;
     if (!A.liberada(d.b, U.hoje()) && view === "agendar") return pausada();
     ({ inicio, agendar, meus, info })[view]();
@@ -38,7 +41,7 @@
     U.manifestPadrao();
     U.moldura({ marca: P.nome });
     U.rodapeHTML("");
-    app().innerHTML = `<div class="form-pag"><h1>Barbearia não encontrada</h1><p>Não existe nenhuma barbearia em <b>/${esc(slug)}</b>. Confira o link com a barbearia.</p>
+    app().innerHTML = `<div class="form-pag"><h1>Barbearia não encontrada</h1><p>Não existe nenhuma barbearia em <b>${esc(U.linkBarbearia(slug).replace(/^https?:\/\//, ""))}</b>. Confira o link com a barbearia.</p>
       <a class="btn" href="/" data-link>Conhecer o ${esc(P.nome)}</a></div>`;
   }
   function pausada() {
@@ -90,12 +93,12 @@
     app().innerHTML = `<div class="hero${capa ? " com-capa" : ""}"${capa ? ` style="--capa:url('${esc(capa)}');--capa-op:${opCapa}"` : ""}>
       <div class="hero-txt"><p class="aberto ${ab ? "on" : ""}">${ab ? "Aberto agora" : "Fechado agora"}</p>
         <h1>${esc(b.nome)}</h1>${cfg.slogan ? `<p class="slogan">${esc(cfg.slogan)}</p>` : ""}
-        ${lib ? `<a class="btn btn-grande" href="/${esc(b.slug)}/agendar" data-link>Agendar horário</a>`
+        ${lib ? `<a class="btn btn-grande" href="${esc(rotaHref("/agendar"))}" data-link>Agendar horário</a>`
               : `<p class="proximo">Agendamento online pausado no momento.</p>${cfg.whatsapp ? `<a class="btn btn-ok" target="_blank" rel="noopener" href="${esc(wa(cfg.whatsapp, "Olá! Quero agendar um horário."))}">Agendar pelo WhatsApp</a>` : ""}`}
       </div>
       ${ic ? `<img class="hero-logo" src="${esc(ic.i512)}" alt="Logo da ${esc(b.nome)}" width="160" height="160">` : `<svg class="poste" viewBox="0 0 120 300" aria-hidden="true"><use href="#posteGrande"/></svg>`}
       ${atalhos(cfg)}</div>
-    ${prox ? `<div class="band band-curta"><a class="meu-prox" href="/${esc(b.slug)}/meus" data-link><span class="mp-data"><small>${esc(diaRel(prox.data))}</small><b>${esc(prox.hora)}</b></span>
+    ${prox ? `<div class="band band-curta"><a class="meu-prox" href="${esc(rotaHref("/meus"))}" data-link><span class="mp-data"><small>${esc(diaRel(prox.data))}</small><b>${esc(prox.hora)}</b></span>
       <span class="mp-txt"><small>Seu próximo horário</small><b>${esc(prox.servico)}${prox.prof ? " com " + esc(prox.prof) : ""}</b></span><span class="mp-seta" aria-hidden="true">›</span></a></div>` : ""}
     ${lib ? `<div class="band"><div class="sec-cab"><h2>Horários livres</h2><small id="livresQuando"></small></div><div class="livres" id="livres">${"<span class=\"sk\"></span>".repeat(6)}</div></div>` : ""}
     <div class="band"><h2>Serviços</h2><div class="serv-cards">${cfg.servicos.map(s => { const f = fotoServ(s), noPlano = pacs.some(pc => cobre(pc, s.id));
@@ -121,8 +124,8 @@
     ligarZoom(app());
     const vt = $("#vitrine"); if (vt) { const passo = d => vt.scrollBy({ left: d * 170, behavior: "smooth" }); const a1 = $("#vtAnt"), a2 = $("#vtProx"); if (a1) { a1.onclick = () => passo(-1); a2.onclick = () => passo(1); } }
     app().onclick = e => {
-      const s = e.target.closest("[data-serv]"); if (s) { pre = { serv: s.dataset.serv }; return U.go("/" + b.slug + "/agendar"); }
-      const h = e.target.closest("[data-livre]"); if (h) { const [d, t] = h.dataset.livre.split("|"); pre = { dia: d, hora: t }; return U.go("/" + b.slug + "/agendar"); }
+      const s = e.target.closest("[data-serv]"); if (s) { pre = { serv: s.dataset.serv }; return U.go(rotaHref("/agendar")); }
+      const h = e.target.closest("[data-livre]"); if (h) { const [d, t] = h.dataset.livre.split("|"); pre = { dia: d, hora: t }; return U.go(rotaHref("/agendar")); }
       const as = e.target.closest("[data-assinar]"); if (as) return assinar(pacs.find(p => p.id === as.dataset.assinar));
       if (e.target.closest("#tenhoCodigo")) return informarCodigo();
     };
@@ -135,7 +138,7 @@
         const d = A.addDays(h0, i), l = A.slotsEquipe(cfg, d, menor, busy, null, profs).slots.filter(x => x.livre);
         if (l.length) {
           $("#livresQuando").textContent = i === 0 ? "hoje" : i === 1 ? "amanhã" : fmtData(d);
-          box.innerHTML = l.slice(0, 8).map(x => `<button class="livre" data-livre="${d}|${x.hora}">${x.hora}</button>`).join("") + (l.length > 8 ? `<a class="livre mais" href="/${esc(b.slug)}/agendar" data-link>+${l.length - 8}</a>` : "");
+          box.innerHTML = l.slice(0, 8).map(x => `<button class="livre" data-livre="${d}|${x.hora}">${x.hora}</button>`).join("") + (l.length > 8 ? `<a class="livre mais" href="${esc(rotaHref("/agendar"))}" data-link>+${l.length - 8}</a>` : "");
           return;
         }
       }
@@ -143,7 +146,6 @@
     } catch { const box = $("#livres"); if (box) box.closest(".band").remove(); }
   }
 
-  // ---------- plano de fidelidade (lado do cliente) ----------
   const chavePlano = () => "bb_plano_" + atual.slug;
   async function planoDoAparelho() {
     const cod = ls.get(chavePlano(), ""); if (!cod) return null;
@@ -162,7 +164,7 @@
     return `<div class="meu-plano ativo"><small>Seu plano · código ${esc(p.codigo)}</small><b>${esc(pc.nome)}</b>
       <div class="mp-barra" role="img" aria-label="${p.usados} de ${pc.cortes} usados"><i style="width:${Math.min(100, p.usados / pc.cortes * 100)}%"></i></div>
       <p><b>${resta}</b> de ${pc.cortes} ${pc.cortes === 1 ? "atendimento disponível" : "atendimentos disponíveis"} até ${esc(ateTxt(p.ciclo_fim))}${(pc.dias || []).length ? ` · vale ${esc(U.diasTxt(pc.dias))}` : ""}</p>
-      ${resta && A.liberada(atual.b, U.hoje()) ? `<a class="btn btn-mini" href="/${esc(atual.slug)}/agendar" data-link>Agendar com o plano</a>` : ""}</div>`;
+      ${resta && A.liberada(atual.b, U.hoje()) ? `<a class="btn btn-mini" href="${esc(rotaHref("/agendar"))}" data-link>Agendar com o plano</a>` : ""}</div>`;
   }
   async function desenharMeuPlano(box) {
     if (!box) return;
@@ -327,77 +329,55 @@
       const r = await S.agendar(atual.slug, { servico_id: st.serv, prof_id: st.prof || null, nome, telefone: tel, data: st.dia, hora: st.hora, codigo: cod });
       const ag = { id: r.id, token: r.token, slug: atual.slug, data: st.dia, hora: st.hora, dur: s.dur, servico: s.nome, servico_id: s.id, preco: cod ? 0 : s.preco, plano: !!cod, nome, prof: r.prof_nome || "", prof_id: st.prof || "" };
       ls.set("bb_meus", ls.get("bb_meus", []).concat(ag)); ls.set("bb_nome", nome); if (tel) ls.set("bb_tel", tel);
-      st.hora = null; atual.carregado = 0; await agendar(); sucesso(ag);
-    } catch (err) {
-      $("#erroAg").textContent = err.message || "Não foi possível agendar.";
-      try { const b = await S.ocupados(atual.slug, st.dia, st.dia); st.busy = st.busy.filter(x => x.data !== st.dia).concat(b); } catch {}
-      st.hora = null; desenharHoras(); atualizar(); btn.textContent = "Confirmar";
-    }
-  }
-  const msgWa = (ag, cancel) => (cancel ? "Olá! Cancelei meu horário: " : "Olá! Acabei de agendar pelo app: ") + `${ag.servico}${ag.prof ? " com " + ag.prof : ""} em ${fmtData(ag.data)} às ${ag.hora}. Nome: ${ag.nome}`;
-  function sucesso(ag) {
-    const cfg = atual.cfg;
-    const b = U.modal(`<div class="ticket"><span class="tag agendado">Confirmado</span>
-      <p class="quando">${esc(fmtData(ag.data, true))}<br>às ${esc(ag.hora)}</p>
-      <p style="margin:0"><b>${esc(ag.servico)}</b> · ${ag.plano ? "incluso no plano" : money(ag.preco)} · ${esc(durTxt(ag.dur))}${ag.prof ? `<br>com <b>${esc(ag.prof)}</b>` : ""}<br>${esc(ag.nome)}</p></div>
-      <p style="color:var(--mut);margin-top:0">Seu horário fica salvo em <b>Meus</b>. Se não puder vir, cancele por lá.</p>
-      <div class="pilha">${cfg.whatsapp ? `<a class="btn btn-ok" target="_blank" rel="noopener" href="${esc(wa(cfg.whatsapp, msgWa(ag)))}">Avisar no WhatsApp</a>` : ""}
-        <button class="btn btn-sec" id="mIcs">Adicionar ao calendário</button><button class="btn" id="mOk">Ver meus horários</button></div>`);
-    b.querySelector("#mIcs").onclick = () => U.ics(ag, atual.b.nome, cfg.endereco);
-    b.querySelector("#mOk").onclick = () => U.go("/" + atual.slug + "/meus");
+      st.hora = null;
+      U.modal(`<div class="ticket"><span class="tag agendado">Confirmado</span><p class="quando">${esc(fmtData(ag.data, true))} · ${esc(ag.hora)}</p>
+        <p>${esc(ag.servico)} · ${ag.plano ? "pelo plano" : money(ag.preco)}${ag.prof ? "<br>com " + esc(ag.prof) : ""}</p></div>
+        <div class="pilha"><button class="btn" id="tkAgenda">Adicionar à agenda do celular</button>
+        <a class="btn btn-sec" href="${esc(rotaHref("/meus"))}" data-link>Ver meus agendamentos</a>
+        <button class="btn btn-sec" data-fechar>Fechar</button></div>`);
+      $("#tkAgenda").onclick = () => U.ics(ag, atual.b.nome, atual.cfg.endereco);
+    } catch (er) { $("#erroAg").textContent = er.message; btn.disabled = false; btn.textContent = "Confirmar";
+      if (/ocupado|horário/i.test(er.message)) { S.ocupados(atual.slug, U.hoje(), A.addDays(U.hoje(), atual.cfg.diasAgenda - 1)).then(b => { st.busy = b; desenharHoras(); }).catch(() => {}); } }
   }
 
-  async function meus() {
-    app().innerHTML = `<div class="band"><h1 class="titulo-pag">Meus horários</h1><div id="meuPlanoBox"></div><div id="listaMeus"><p class="vazio">Carregando…</p></div>
-      ${(atual.pacotes || []).length && !ls.get(chavePlano(), "") ? `<p class="pac-cod"><button class="lnk" id="tenhoCodigo">Assino um plano e tenho um código</button></p>` : ""}</div>`;
-    desenharMeuPlano($("#meuPlanoBox"));
-    const tc = $("#tenhoCodigo"); if (tc) tc.onclick = informarCodigo;
-    const box = $("#listaMeus"), todos = ls.get("bb_meus", []);
-    let meus = todos.filter(m => m.slug === atual.slug);
-    if (!meus.length) { box.innerHTML = `<p class="vazio">Você ainda não tem horários aqui.</p><p><a class="btn" href="/${esc(atual.slug)}/agendar" data-link>Agendar agora</a></p>`; return; }
-    const sts = {}; try { (await S.statusCliente(meus.map(m => m.id))).forEach(x => sts[x.id] = x.status); } catch {}
-    const n = new Date(), agora = U.hoje() + " " + A.toHM(n.getHours() * 60 + n.getMinutes());
-    meus.forEach(m => { m.status = sts[m.id] || m.status || "agendado"; m.passado = (m.data + " " + m.hora) < agora; });
-    meus.sort((a, b) => a.passado !== b.passado ? (a.passado ? 1 : -1) : a.passado ? (b.data + b.hora).localeCompare(a.data + a.hora) : (a.data + a.hora).localeCompare(b.data + b.hora));
-    ls.set("bb_meus", todos.map(t => { const m = meus.find(x => x.id === t.id); if (!m) return t; const { passado, ...r } = m; return r; }));
-    const rot = { agendado: "Agendado", concluido: "Concluído", cancelado: "Cancelado", faltou: "Não compareceu" };
-    box.innerHTML = meus.map(m => `<div class="ticket" data-id="${esc(m.id)}">
-      <span class="tag ${esc(m.status)}">${m.passado && m.status === "agendado" ? "Passado" : esc(rot[m.status] || m.status)}</span>
-      <p class="quando">${esc(fmtData(m.data, true))} · ${esc(m.hora)}</p>
-      <p style="margin:0"><b>${esc(m.servico)}</b> · ${m.plano ? "pelo plano" : money(m.preco)}${m.prof ? " · com " + esc(m.prof) : ""}</p>
-      <div class="acoes">${!m.passado && m.status === "agendado" ? `<button class="btn btn-mini btn-sec" data-a="ics">Calendário</button><button class="btn btn-mini" data-a="cancelar">Cancelar</button>`
-        : `<button class="lnk" data-a="remover">Remover da lista</button><a class="lnk" href="/${esc(atual.slug)}/agendar" data-link>Agendar de novo</a>`}</div></div>`).join("");
-    box.onclick = e => {
-      const b = e.target.closest("[data-a]"); if (!b) return;
-      const id = b.closest("[data-id]").dataset.id, lista = ls.get("bb_meus", []), m = lista.find(x => x.id === id);
-      if (b.dataset.a === "ics") U.ics(m, atual.b.nome, atual.cfg.endereco);
-      if (b.dataset.a === "remover") { ls.set("bb_meus", lista.filter(x => x.id !== id)); meus(); }
-      if (b.dataset.a === "cancelar") {
-        const mb = U.modal(`<h2>Cancelar horário?</h2><p>${esc(m.servico)} em ${esc(fmtData(m.data, true))} às ${esc(m.hora)}.</p>
-          <div class="pilha"><button class="btn" id="mSim">Sim, cancelar</button><button class="btn btn-sec" data-fechar>Manter horário</button></div>`);
-        mb.querySelector("#mSim").onclick = async () => {
-          try {
-            await S.cancelar(m.id, m.token); m.status = "cancelado"; ls.set("bb_meus", lista); atual.carregado = 0; U.toast("Horário cancelado.");
-            if (atual.cfg.whatsapp) U.modal(`<h2>Cancelado</h2><p>Quer avisar a barbearia?</p><div class="pilha"><a class="btn btn-ok" target="_blank" rel="noopener" href="${esc(wa(atual.cfg.whatsapp, msgWa(m, true)))}">Avisar no WhatsApp</a><button class="btn btn-sec" data-fechar>Fechar</button></div>`);
-            else U.fecharModal();
-            meus();
-          } catch (err) { U.toast(err.message); U.fecharModal(); }
-        };
-      }
+  function meus() {
+    const lista = meusDaqui().slice().sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+    const ROT = { agendado: "Agendado", concluido: "Concluído", cancelado: "Cancelado", faltou: "Faltou" };
+    app().innerHTML = `<div class="band"><h1 class="titulo-pag">Meus agendamentos</h1><div id="meuPlanoMeus"></div>
+      <div id="listaMeus">${lista.length ? lista.map(m => { const stM = m.status || "agendado";
+        return `<div class="meu-item" data-id="${esc(m.id)}"><div><b>${esc(fmtData(m.data))} · ${esc(m.hora)}</b>
+          <small>${esc(m.servico)}${m.prof ? " · " + esc(m.prof) : ""} · ${m.plano ? "pelo plano" : money(m.preco)}</small><span class="tag ${esc(stM)}">${esc(ROT[stM] || stM)}</span></div>
+          <div class="acoes">${stM === "agendado" ? `<button class="btn btn-mini btn-sec" data-ics="${esc(m.id)}">Agenda</button><button class="btn btn-mini btn-sec" data-canc="${esc(m.id)}">Cancelar</button>` : ""}</div></div>`; }).join("")
+      : `<p class="vazio">Nenhum agendamento neste aparelho. <a href="${esc(rotaHref("/agendar"))}" data-link>Agendar agora</a></p>`}</div></div>`;
+    if ((atual.pacotes || []).length || ls.get(chavePlano(), "")) desenharMeuPlano($("#meuPlanoMeus"));
+    if (!lista.length) return;
+    S.statusMeus(lista.map(m => ({ id: m.id, token: m.token }))).then(res => {
+      if (!res || !$("#listaMeus")) return;
+      const todos = ls.get("bb_meus", []); let mudou = false;
+      res.forEach(r => { const it = todos.find(x => x.id === r.id); if (it && it.status !== r.status) { it.status = r.status; mudou = true; } });
+      if (mudou) { ls.set("bb_meus", todos); meus(); }
+    }).catch(() => {});
+    $("#listaMeus").onclick = e => {
+      const bi = e.target.closest("[data-ics]"); if (bi) return U.ics(lista.find(x => x.id === bi.dataset.ics), atual.b.nome, atual.cfg.endereco);
+      const bc = e.target.closest("[data-canc]"); if (!bc) return;
+      const m = lista.find(x => x.id === bc.dataset.canc);
+      const box = U.modal(`<h2>Cancelar agendamento?</h2><p>${esc(fmtData(m.data, true))} às ${esc(m.hora)} · ${esc(m.servico)}</p>
+        <div class="pilha"><button class="btn" id="simCanc">Sim, cancelar</button><button class="btn btn-sec" data-fechar>Manter</button></div>`);
+      box.querySelector("#simCanc").onclick = async () => {
+        try { await S.cancelar(m.id, m.token);
+          ls.set("bb_meus", ls.get("bb_meus", []).map(x => x.id === m.id ? Object.assign({}, x, { status: "cancelado" }) : x));
+          U.fecharModal(); U.toast("Agendamento cancelado."); meus(); } catch (er) { U.toast(er.message); }
+      };
     };
   }
 
   function info() {
-    const { cfg } = atual, maps = cfg.mapsUrl || (cfg.endereco ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cfg.endereco) : "");
-    app().innerHTML = `<div class="band"><h1 class="titulo-pag">Informações</h1><ul class="info-lista">
-      ${cfg.endereco ? `<li><small>Endereço</small>${maps ? `<a href="${esc(maps)}" target="_blank" rel="noopener">${esc(cfg.endereco)}</a>` : esc(cfg.endereco)}</li>` : ""}
-      ${cfg.whatsapp ? `<li><small>WhatsApp</small><a href="${esc(wa(cfg.whatsapp))}" target="_blank" rel="noopener">+${esc(U.soDig(cfg.whatsapp))}</a></li>` : ""}
-      ${cfg.instagram ? `<li><small>Instagram</small><a href="https://instagram.com/${esc(cfg.instagram.replace("@", ""))}" target="_blank" rel="noopener">@${esc(cfg.instagram.replace("@", ""))}</a></li>` : ""}
-      <li><small>Agendamento</small>Até ${esc(cfg.diasAgenda)} dias de antecedência, com no mínimo ${esc(cfg.antecedenciaMin)} min antes do horário.</li></ul>
+    const { cfg, b } = atual, hj = new Date().getDay();
+    app().innerHTML = `<div class="band"><h1 class="titulo-pag">${esc(b.nome)}</h1>${cfg.slogan ? `<p class="slogan-pag">${esc(cfg.slogan)}</p>` : ""}
       <div class="contato" style="margin-bottom:24px">${contatos(cfg)}</div>
-      <div class="instalar-box"><h2>Instale no seu celular</h2>
-        <p><b>Android (Chrome):</b> toque em <i>Instalar app</i> no topo ou no menu ⋮ → <i>Instalar aplicativo</i>.</p>
-        <p><b>iPhone (Safari):</b> toque em Compartilhar → <i>Adicionar à Tela de Início</i>.</p></div></div>`;
+      <h2>Horários</h2><ul class="horarios">${[1, 2, 3, 4, 5, 6, 0].map(i => { const h = cfg.horarios[i];
+        return `<li class="${i === hj ? "hoje" : ""}"><span>${DIAS[i]}</span><span>${h && h.aberto ? esc(h.abre) + " – " + esc(h.fecha) : "Fechado"}</span></li>`; }).join("")}</ul>
+      ${cfg.endereco ? `<h2 style="margin-top:24px">Endereço</h2><p>${esc(cfg.endereco)}</p>` : ""}</div>`;
   }
 
   window.Cliente = { render };

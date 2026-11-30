@@ -6,6 +6,7 @@ window.BARBER_BACKEND = {
 
 window.PLATAFORMA = {
   nome: "LKBarber",
+  dominioRaiz: "agendalk.shop",
   suporteWhatsapp: "38998504119",
   diasTeste: 14,
   demoSlug: "demo",
@@ -15,7 +16,7 @@ window.PLATAFORMA = {
   email: "lucasinfotec20@gmail.com",
   foro: "Paracatu/ MG",
   reservados: ["painel", "admin", "entrar", "cadastro", "api", "css", "js", "icons", "supabase", "index.html", "404.html", "sw.js",
-    "manifest.webmanifest", "termos", "privacidade", "img", "lkbarber", "suporte", "ajuda", "app"]
+    "manifest.webmanifest", "termos", "privacidade", "img", "lkbarber", "suporte", "ajuda", "app", "www"]
 };
 
 window.DEFAULT_CONFIG = {

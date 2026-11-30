@@ -58,8 +58,9 @@
     const el = $("#adLista");
     el.innerHTML = l.length ? l.map(b => {
       const e = A.statusEfetivo(b, h), dias = b.vence_em ? Math.round((A.parseYMD(b.vence_em) - A.parseYMD(h)) / 864e5) : null;
+      const urlBarb = U.linkBarbearia(b.slug);
       return `<div class="adm-card" data-id="${esc(b.id)}">
-        <div class="adm-top"><div><b>${esc(b.nome)}</b><small><a href="/${esc(b.slug)}" data-link>/${esc(b.slug)}</a> · ${esc(b.dono_email || "—")}</small></div>
+        <div class="adm-top"><div><b>${esc(b.nome)}</b><small><a href="${esc(urlBarb)}">${esc(urlBarb.replace(/^https?:\/\//, ""))}</a> · ${esc(b.dono_email || "—")}</small></div>
           <span class="tag ${A.liberada(b, h) ? (e === "ativa" ? "concluido" : "agendado") : "cancelado"}">${esc(ROT[e] || e)}</span></div>
         <p class="sub">${b.vence_em ? (dias >= 0 ? `Vence ${esc(fmtData(b.vence_em))} (${dias} dia${dias === 1 ? "" : "s"})` : `Venceu ${esc(fmtData(b.vence_em))}`) : "Sem vencimento"} ·
           ${b.assinatura ? `Assinatura no ${FORMA[b.forma_pagamento] || "Asaas"}${b.ultimo_pagamento_em ? " · pagou " + esc(fmtData(String(b.ultimo_pagamento_em).slice(0, 10))) : " · sem pagamento ainda"}` : "Sem assinatura"} · ${b.n_profs} barbeiro(s) · ${b.n_ags_30} agend. em 30 dias · desde ${esc(fmtData(String(b.criado_em).slice(0, 10)))}</p>

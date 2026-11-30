@@ -7,7 +7,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
   };
-  const slugOk = s => /^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/.test(s) && !P.reservados.includes(s);
+  const slugOk = s => /^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])$/.test(s) && !P.reservados.includes(s);
   if (!URL_ || !KEY) { window.Store = { configurado: false, slugOk }; return; }
 
   const sess = { get: () => ls.get("lk_sess", null), set: v => ls.set("lk_sess", v) };

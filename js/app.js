@@ -19,6 +19,20 @@
   const BASE = window.BASE || "/";
   const url = p => p.startsWith("/") ? BASE + p.slice(1) : p;
   const abs = p => location.origin + url(p);
+  const dominioRaiz = () => (P.dominioRaiz || location.hostname.replace(/^www\./i, "")).toLowerCase();
+  function subdominioSlug() {
+    const host = location.hostname.toLowerCase();
+    const raiz = dominioRaiz();
+    if (!host.endsWith("." + raiz)) return "";
+    const sub = host.slice(0, -(raiz.length + 1));
+    if (!sub || sub === "www" || sub.includes(".")) return "";
+    return sub;
+  }
+  function linkBarbearia(slug, caminho = "") {
+    const s = String(slug || "").trim().toLowerCase();
+    const sufixo = caminho ? (caminho.startsWith("/") ? caminho : "/" + caminho) : "";
+    return `https://${s}.${dominioRaiz()}${sufixo}`;
+  }
   const iniciais = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
 
   let toastT;
@@ -71,6 +85,8 @@
     let cam = decodeURIComponent(location.pathname); if (cam.startsWith(BASE)) cam = "/" + cam.slice(BASE.length);
     const p = cam.split("/").filter(Boolean);
     if (p[0] === "index.html") p.shift();
+    const sub = subdominioSlug();
+    if (sub) return [sub, ...p];
     return p;
   }
   function go(path, substituir) {
@@ -92,22 +108,31 @@
 
   function rota() {
     fecharModal(); window.scrollTo(0, 0);
-    const p = partes(), r = p[0] || "";
-    document.body.dataset.area = r === "painel" ? "painel" : r === "admin" ? "admin" : !r || r === "cadastro" ? "site" : "cliente";
+    const sub = subdominioSlug();
+    const p = partes(), r = sub ? (p[1] || "") : (p[0] || "");
+    document.body.dataset.area = sub ? "cliente" : (r === "painel" ? "painel" : r === "admin" ? "admin" : !r || r === "cadastro" ? "site" : "cliente");
     if (window.Painel) window.Painel.parar && window.Painel.parar();
     if (window.Movimento) window.Movimento.parar();
     if (!window.Store.configurado) return naoConfigurado();
-    if (!r && /access_token=|error_description=/.test(location.hash)) { history.replaceState({}, "", url("/painel") + location.hash); return window.Painel.render(); }
+    if (!sub && !r && /access_token=|error_description=/.test(location.hash)) { history.replaceState({}, "", url("/painel") + location.hash); return window.Painel.render(); }
+    if (sub) {
+      return window.Cliente.render(sub, r || "inicio");
+    }
     if (!r) {
       if (standalone()) {
         if (window.Store.logado() && ls.get("bb_ultimo_painel", false)) return go("/painel", true);
-        const u = ls.get("bb_ultima", ""); if (u) return go("/" + u, true);
+        const u = ls.get("bb_ultima", ""); if (u) { location.replace(linkBarbearia(u)); return; }
       }
       return window.Landing.inicio();
     }
     if (r === "cadastro") return window.Landing.cadastro();
     if (r === "painel") return window.Painel.render();
     if (r === "admin") return window.Admin.render();
+    if (!P.reservados.includes(r.toLowerCase())) {
+      const resto = p.slice(1).join("/");
+      location.replace(linkBarbearia(r.toLowerCase(), resto));
+      return;
+    }
     return window.Cliente.render(r.toLowerCase(), p[1] || "inicio");
   }
 
@@ -152,6 +177,6 @@
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register(url("/sw.js")).catch(() => {}); } catch {} }
 
   window.UI = { $, esc, money, DIAS, diasTxt, ls, fmtData, cap, durTxt, soDig, wa, slugify, hoje, iniciais, toast, modal, fecharModal, baixar, ics, copiar,
-    moldura, rodapeHTML, go, rota, partes, url, abs, BASE, standalone, manifestPara, manifestPadrao, ICON, planos, iconesDe };
+    moldura, rodapeHTML, go, rota, partes, url, abs, dominioRaiz, subdominioSlug, linkBarbearia, BASE, standalone, manifestPara, manifestPadrao, ICON, planos, iconesDe };
   addEventListener("DOMContentLoaded", rota);
 }
