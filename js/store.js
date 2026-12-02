@@ -67,6 +67,11 @@
       const t = await token(); if (!t) return;
       await fetch(`${URL_}/storage/v1/object/logos/${bid}/${nome}`, { method: "DELETE", headers: { apikey: KEY, Authorization: "Bearer " + t } }).catch(() => {});
     },
+    vapid: cfg.VAPID_PUBLIC_KEY || "",
+    async salvarPush(bid, sub, aparelho) { const j = sub.toJSON();
+      await rpc("salvar_push", { p_bid: bid, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_aparelho: aparelho || "" }, true); },
+    async removerPush(endpoint) { await rpc("remover_push", { p_endpoint: endpoint }, true); },
+    async testarPush(endpoint) { return await sb("/functions/v1/notificar", { method: "POST", auth: true, body: { tipo: "teste", endpoint } }); },
     async chat(slug, mensagens, contexto) {
       let r;
       try { r = await fetch(URL_ + "/functions/v1/chatbot", { method: "POST", headers: headers(null), body: JSON.stringify({ slug, mensagens, contexto }) }); }

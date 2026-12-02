@@ -1,5 +1,5 @@
 // lembrar de mudar a VERSAO quando subir atualização
-const VERSAO = "lkbarber-v17";
+const VERSAO = "lkbarber-v18";
 const ESCOPO = self.registration.scope;
 const ARQUIVOS = ["./", "index.html", "css/style.css", "css/site.css", "js/config.js", "js/agenda.js", "js/store.js", "js/app.js", "js/landing.js",
   "js/cliente.js", "js/painel.js", "js/admin.js", "js/movimento.js", "js/chat.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
@@ -28,7 +28,20 @@ self.addEventListener("fetch", e => {
   e.respondWith(fetch(req, { cache: "no-cache" }).then(n => { if (n.ok) { const cp = n.clone(); caches.open(VERSAO).then(c => c.put(req, cp)); } return n; })
     .catch(() => caches.match(req, { ignoreSearch: true })));
 });
+// aviso enviado pelo servidor (função "notificar")
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "LKBarber", {
+    body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: ESCOPO + "icons/icon-192.png", badge: ESCOPO + "icons/icon-192.png",
+    vibrate: [120, 60, 120], data: { url: d.url || "/painel" }
+  }));
+});
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window" }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow(ESCOPO + "painel")));
+  const alvo = new URL(((e.notification.data && e.notification.data.url) || "/painel").replace(/^\//, ""), ESCOPO).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    const ja = cs.find(c => c.url.startsWith(ESCOPO) && c.url.includes("/painel"));
+    if (ja) { ja.focus(); return ja.navigate ? ja.navigate(alvo).catch(() => {}) : null; }
+    return self.clients.openWindow(alvo);
+  }));
 });

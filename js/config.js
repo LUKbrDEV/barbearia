@@ -1,7 +1,9 @@
 // supabase: aqui vai só a chave publishable, nunca a secret
 window.BARBER_BACKEND = {
   SUPABASE_URL: "https://psolqyvhsxdpuodxlpwh.supabase.co",
-  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_ul0lVVWTqWjfzCc9sQetXA_M0bCsz3O"
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_ul0lVVWTqWjfzCc9sQetXA_M0bCsz3O",
+  // chave PÚBLICA VAPID dos avisos no celular (a privada vai só nos Secrets do Supabase). Veja o LEIAME.
+  VAPID_PUBLIC_KEY: "BJOoGQPpGcUanNi5xJN3YIT_tHGrClbrIf2WyUlRZLt8m1zUGPSKBvMPzBIS7AxSPdwfTvdSbVbTX1KtlukanUM"
 };
 
 window.PLATAFORMA = {

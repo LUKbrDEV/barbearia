@@ -175,8 +175,13 @@
       const n = ls.get("bb_nome", "");
       return bot("Em qual nome eu marco?" + (n ? "" : " Escreva aqui embaixo."), n ? [{ txt: "Pode ser " + n, fn: () => { f.nome = n; passo(); } }, { txt: "Outro nome", fn: () => bot("Escreva o nome aqui embaixo.", null, true) }] : null, true);
     }
+    if (!f.tel) {
+      const t = ls.get("bb_tel", "");
+      const msg = `Qual o seu WhatsApp com DDD?${cfg().lembreteWhats ? " Mando um lembrete 15 minutos antes." : ""}${t ? "" : " Escreva aqui embaixo."}`;
+      return bot(msg, U.soDig(t).length >= 10 ? [{ txt: "Usar " + t, fn: () => { f.tel = t; passo(); } }, { txt: "Outro número", fn: () => bot("Escreva o número aqui embaixo.", null, true) }] : null, true);
+    }
     const s = servDe(f.serv), p = profDe(f.prof);
-    bot(`<div class="chat-resumo"><b>${esc(s.nome)}</b><span>${esc(quando(f.data))} às ${esc(f.hora)}</span><span>${p ? "com " + esc(p.nome) : ctx.atual.profs.length > 1 ? "com qualquer barbeiro" : ""}</span><span>${money(s.preco)} · ${esc(durTxt(s.dur))} · em nome de ${esc(f.nome)}</span></div>`,
+    bot(`<div class="chat-resumo"><b>${esc(s.nome)}</b><span>${esc(quando(f.data))} às ${esc(f.hora)}</span><span>${p ? "com " + esc(p.nome) : ctx.atual.profs.length > 1 ? "com qualquer barbeiro" : ""}</span><span>${money(s.preco)} · ${esc(durTxt(s.dur))} · em nome de ${esc(f.nome)}</span>${f.tel ? `<span>WhatsApp ${esc(f.tel)}</span>` : ""}</div>`,
       [{ txt: "Confirmar horário", fn: confirmar, forte: true }, { txt: "Trocar horário", fn: () => { f.hora = null; f.data = null; passo(); } }, { txt: "Cancelar", fn: () => { conv().fluxo = null; bot("Tudo bem, não marquei nada.", depois(), true); } }], true);
   }
   async function escolherHora(diaFixo) {
@@ -203,7 +208,7 @@
   async function confirmar() {
     const f = conv().fluxo, s = servDe(f.serv); digitando(true);
     try {
-      const r = await S.agendar(ctx.atual.slug, { servico_id: f.serv, prof_id: f.prof || null, nome: f.nome, telefone: ls.get("bb_tel", ""), data: f.data, hora: f.hora });
+      const r = await S.agendar(ctx.atual.slug, { servico_id: f.serv, prof_id: f.prof || null, nome: f.nome, telefone: f.tel || "", data: f.data, hora: f.hora });
       const ag = { id: r.id, token: r.token, slug: ctx.atual.slug, data: f.data, hora: f.hora, dur: s.dur, servico: s.nome, servico_id: s.id, preco: s.preco, plano: false, nome: f.nome, prof: r.prof_nome || "", prof_id: f.prof || "" };
       ctx.aux.guardarAgendamento(ag); ocupadosCache = null; conv().fluxo = null; digitando(false);
       bot(`Pronto, está marcado: <b>${esc(s.nome)}</b> ${esc(diaRel(ag.data))} às <b>${esc(ag.hora)}</b>${ag.prof ? " com " + esc(ag.prof) : ""}. Se não puder vir, cancele em <b>Meus</b>.`,
@@ -223,6 +228,10 @@
     if (f && f.hora && !f.nome) {
       if (t.length < 2 || t.length > 60) return bot("Digite só o seu nome, por favor.", null, true);
       f.nome = t; ls.set("bb_nome", t); return passo();
+    }
+    if (f && f.nome && !f.tel) {
+      if (U.soDig(t).length < 10 || U.soDig(t).length > 13) return bot("Digite o número com DDD, por exemplo 38 99999-0000.", null, true);
+      f.tel = t; ls.set("bb_tel", t); return passo();
     }
     if (!iaDesligada) {
       digitando(true);

@@ -100,7 +100,7 @@
     const tabs = dono()
       ? [{ id: "agenda", txt: "Agenda" }, { id: "bloq", txt: "Bloqueios" }, { id: "rel", txt: "Relatórios" }, { id: "cli", txt: "Clientes" }, { id: "mais", txt: "Mais" }]
       : [{ id: "agenda", txt: "Agenda" }, { id: "bloq", txt: "Folgas" }, { id: "rel", txt: "Ganhos" }, { id: "cli", txt: "Clientes" }, { id: "mais", txt: "Mais" }];
-    const extras = ["equipe", "serv", "prod", "plan", "hor", "assin", "aj", "visual"];
+    const extras = ["equipe", "serv", "prod", "plan", "hor", "assin", "aj", "visual", "avisos"];
     const ic = U.iconesDe(ctx.bid, cfg().logo);
     U.aplicarTema(cfg().cor || null);
     U.moldura({ marca: ctx.b.nome, marcaHref: "/painel", tabs, ativo: extras.includes(aba) ? "mais" : aba, logo: ic && ic.i192,
@@ -117,11 +117,11 @@
       if (dias <= 7) aviso = `<div class="aviso">Teste grátis: ${dias === 0 ? "termina hoje" : dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`}. <button class="lnk" data-ir="assin">Assinar agora</button></div>`;
     }
     const titulos = { agenda: "Agenda", bloq: dono() ? "Bloqueios e folgas" : "Minhas folgas", rel: dono() ? "Relatórios" : "Meus ganhos", cli: "Clientes", prod: "Produtos à venda",
-      equipe: "Equipe", serv: "Serviços", plan: "Planos de fidelidade", hor: "Horários", assin: "Assinatura", aj: "Ajustes", visual: "Cor e atendente virtual" };
+      equipe: "Equipe", serv: "Serviços", plan: "Planos de fidelidade", hor: "Horários", assin: "Assinatura", aj: "Ajustes", visual: "Cor e atendente virtual", avisos: "Avisos e lembretes" };
     app().innerHTML = `<div class="p-top"><h1>${titulos[aba]}</h1>${!dono() ? `<span class="tag">Barbeiro · ${esc(nomeProf(ctx.prof_id))}</span>` : ""}</div>
       <div class="p-sec">${aviso}<div id="pc"></div></div>`;
     app().querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { aba = b.dataset.ir; desenhar(); });
-    const fn = { agenda, bloq, rel, cli, equipe, serv, prod, plan, hor, assin, aj, visual }[aba];
+    const fn = { agenda, bloq, rel, cli, equipe, serv, prod, plan, hor, assin, aj, visual, avisos }[aba];
     if ((["equipe", "serv", "prod", "plan", "hor", "assin", "aj", "visual"].includes(aba)) && !dono()) { aba = "agenda"; return desenhar(); }
     fn();
   }
@@ -129,8 +129,8 @@
 
   function menuMais() {
     const it = dono()
-      ? [["equipe", "Equipe e acessos"], ["serv", "Serviços, preços e fotos"], ["prod", "Produtos à venda"], ["plan", "Planos de fidelidade"], ["hor", "Horários de funcionamento"], ["visual", "Cor do tema e atendente virtual"], ["assin", "Assinatura"], ["aj", "Capa, ícone, dados, link e QR Code"]]
-      : [];
+      ? [["equipe", "Equipe e acessos"], ["serv", "Serviços, preços e fotos"], ["prod", "Produtos à venda"], ["plan", "Planos de fidelidade"], ["hor", "Horários de funcionamento"], ["visual", "Cor do tema e atendente virtual"], ["avisos", "Avisos no celular e lembretes"], ["assin", "Assinatura"], ["aj", "Capa, ícone, dados, link e QR Code"]]
+      : [["avisos", "Avisos no celular"]];
     const b = U.modal(`<h2>${esc(ctx.b.nome)}</h2><p style="color:var(--mut);margin-top:-8px">${esc((S.usuario() || {}).email)} · ${dono() ? "Dono" : "Barbeiro"}</p>
       <div class="menu">${it.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("")}
       <a href="${esc(U.linkBarbearia(ctx.b.slug))}">Ver página da barbearia</a>
@@ -163,7 +163,7 @@
         <input type="date" id="dSel" value="${dia}" tabindex="-1" aria-hidden="true">
         <button class="btn btn-sec dia-seta" id="dProx" aria-label="Próximo dia">›</button></div>
       <div class="seg ag-atalhos">${dia !== U.hoje() ? `<button class="btn btn-mini btn-sec" id="dHoje">Voltar para hoje</button>` : ""}<button class="btn btn-mini" id="dEnc">+ Encaixe</button>${temProdutos() ? `<button class="btn btn-mini btn-sec" id="dVenda">+ Venda avulsa</button>` : ""}</div>
-      <div id="aProx"></div><div id="aResumo" class="ag-resumo"></div><div id="aLista"><p class="vazio">Carregando…</p></div>`;
+      ${convitePush()}<div id="aProx"></div><div id="aResumo" class="ag-resumo"></div><div id="aLista"><p class="vazio">Carregando…</p></div>`;
     const ir = d => { dia = d; agenda(); }, sel = $("#dSel");
     $("#dAnt").onclick = () => ir(A.addDays(dia, -1)); $("#dProx").onclick = () => ir(A.addDays(dia, 1));
     $("#dTit").onclick = () => { try { sel.showPicker(); } catch { sel.focus(); sel.click(); } };
@@ -171,6 +171,10 @@
     const dh = $("#dHoje"); if (dh) dh.onclick = () => ir(U.hoje());
     $("#dEnc").onclick = () => encaixe();
     const dv = $("#dVenda"); if (dv) dv.onclick = () => vender(null);
+    const cp = $("#convPush"); if (cp) cp.onclick = async e => {
+      if (e.target.closest("[data-fecha]")) { ls.set("bb_push_dispensado", true); return cp.remove(); }
+      if (e.target.closest("[data-ativa]")) { const ok = await ativarPush(); if (ok) cp.remove(); }
+    };
     await listaDia();
     timer = setInterval(() => { if (!document.hidden && aba === "agenda" && modoAg === "dia" && U.partes()[0] === "painel") listaDia(true); }, 30000);
   }
@@ -218,8 +222,9 @@
     const mostraProf = dono() && !filtroProf && ctx.profs.length > 1;
     $("#aProx").innerHTML = prox ? `<div class="prox-card" data-id="${esc(prox.id)}"><small>${T(prox.hora) <= agora ? "Atendendo agora" : "Próximo cliente · " + faltaTxt(T(prox.hora) - agora)}</small>
         <div class="pxc-l"><b class="pxc-h">${esc(prox.hora)}</b><div><b class="pxc-n">${esc(prox.nome)}</b><span>${esc(prox.servico_nome)} · ${prox.assinante_id ? "pelo plano" : money(prox.preco)}${mostraProf ? " · " + esc(nomeProf(prox.prof_id)) : ""}</span></div></div>
-        <div class="acoes"><button class="btn btn-mini btn-ok" data-s="concluido">Concluir</button><button class="btn btn-mini btn-sec" data-abrir>Mais opções</button>${prox.telefone ? `<a class="btn btn-mini btn-sec" target="_blank" rel="noopener" href="${esc(wa(prox.telefone, `Olá ${prox.nome}! Seu horário na ${ctx.b.nome} é hoje às ${prox.hora}.`))}">WhatsApp</a>` : ""}</div></div>`
+        <div class="acoes"><button class="btn btn-mini btn-ok" data-s="concluido">Concluir</button><button class="btn btn-mini btn-sec" data-abrir>Mais opções</button><button class="btn btn-mini btn-sec" data-zap>WhatsApp</button></div></div>`
       : (ehHoje && vivos.length && !pend.length ? `<p class="aviso ok-aviso">Todos os clientes de hoje foram atendidos.</p>` : "");
+    const bz = $("#aProx [data-zap]"); if (bz) bz.addEventListener("click", e => { e.stopPropagation(); mensagensWhats(prox, () => listaDia(true)); });
 
     const profLivre = pf || (ctx.profs.filter(p => p.ativo).length === 1 ? ctx.profs.filter(p => p.ativo)[0].id : "");
     const h = cfg().horarios[A.dow(dia)];
@@ -272,10 +277,11 @@
       ${vs.length ? `<div class="vendas-ag">${vs.map(v => `<span>${esc(v.produto_nome)}${v.qtd > 1 ? " ×" + v.qtd : ""} · ${money(v.preco * v.qtd)} <button class="lnk sutil" data-desfazer="${esc(v.id)}">desfazer</button></span>`).join("")}</div>` : ""}
       <div class="menu">${a.status === "agendado" ? `<button data-s="concluido">Concluir atendimento</button><button data-s="faltou">Cliente faltou</button><button data-s="cancelado" class="perigo">Cancelar horário</button>` : `<button data-s="agendado">Desfazer (voltar para agendado)</button>`}
         ${temProdutos() && !["cancelado", "faltou"].includes(a.status) ? `<button data-produto>Adicionar produto vendido</button>` : ""}
-        ${a.telefone ? `<a target="_blank" rel="noopener" href="${esc(wa(a.telefone, `Olá ${a.nome}! Confirmando seu horário na ${ctx.b.nome}: ${fmtData(a.data)} às ${a.hora}.`))}">Mandar WhatsApp</a>` : ""}
+        <button data-zap>Mandar mensagem no WhatsApp</button>
         <button data-fechar>Fechar</button></div></div>`);
     b.querySelector("#agDet").onclick = async e => {
       if (e.target.closest("[data-produto]")) { U.fecharModal(); return vender(a.id); }
+      if (e.target.closest("[data-zap]")) return mensagensWhats(a, depois);
       const bd = e.target.closest("[data-desfazer]");
       if (bd) { try { await S.desfazerVenda(bd.dataset.desfazer); ctx.produtos = await S.produtos(ctx.bid).catch(() => ctx.produtos); U.fecharModal(); U.toast("Venda desfeita."); depois(); } catch (err) { U.toast(err.message); } return; }
       const bs = e.target.closest("[data-s]"); if (!bs) return;
@@ -317,7 +323,7 @@
     if (conhecidos && conhecidos.dia === chave) {
       const n = ags.find(a => !conhecidos.ids.has(a.id) && a.origem === "online");
       if (n) { const txt = `Novo agendamento: ${n.nome} às ${n.hora}`; U.toast(txt);
-        try { if (Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification(ctx.b.nome, { body: txt, icon: U.url("/icons/icon-192.png"), tag: n.id })); } catch {} }
+        try { if (Notification.permission === "granted") navigator.serviceWorker.ready.then(r => r.showNotification(ctx.b.nome, { body: txt, icon: U.url("/icons/icon-192.png"), tag: "ag-" + n.id })); } catch {} }
     }
     conhecidos = { dia: chave, ids };
   }
@@ -884,6 +890,97 @@
     inp.click();
   }
 
+  // ---------- avisos no celular (Web Push) ----------
+  const pushSuportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const nomeAparelho = () => { const u = navigator.userAgent;
+    return (/android/i.test(u) ? "Android" : ehIOS() ? "iPhone" : /windows/i.test(u) ? "Windows" : /mac/i.test(u) ? "Mac" : "Navegador") + (U.standalone() ? " · app" : ""); };
+  const b64uParaBytes = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  // o service worker pode não ter registrado (aba anônima, bloqueio): não deixa a tela travada esperando
+  const swPronto = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, n) => setTimeout(() => n(new Error("O app ainda está carregando. Recarregue a página e tente de novo.")), 4000))]);
+  async function inscricaoAtual() { if (!pushSuportado()) return null; const r = await swPronto(); return r.pushManager.getSubscription(); }
+  function convitePush() {
+    if (!S.vapid || !pushSuportado() || ls.get("bb_push_dispensado", false) || Notification.permission === "granted" || Notification.permission === "denied") return "";
+    if (ehIOS() && !U.standalone()) return "";
+    return `<div class="aviso conv-push" id="convPush"><span>Receba um aviso no celular a cada novo agendamento, mesmo com o app fechado.</span>
+      <span class="seg" style="margin:0"><button class="btn btn-mini" data-ativa>Ativar avisos</button><button class="lnk sutil" data-fecha>Agora não</button></span></div>`;
+  }
+  async function ativarPush() {
+    if (!S.vapid) { U.toast("Avisos ainda não configurados no servidor."); return false; }
+    if (!pushSuportado()) { U.toast("Este navegador não recebe avisos."); return false; }
+    try {
+      const p = await Notification.requestPermission();
+      if (p !== "granted") { U.toast(p === "denied" ? "Os avisos estão bloqueados nas configurações do navegador." : "Permissão não concedida."); return false; }
+      const reg = await swPronto();
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(S.vapid) });
+      await S.salvarPush(ctx.bid, sub, nomeAparelho());
+      U.toast("Avisos ativados neste aparelho."); return true;
+    } catch (er) { U.toast(er.message || "Não foi possível ativar os avisos."); return false; }
+  }
+  async function avisos() {
+    const c = cfg(), sup = pushSuportado(), sub = sup ? await inscricaoAtual().catch(() => null) : null, perm = sup ? Notification.permission : "indisponivel";
+    const ativo = !!sub && perm === "granted";
+    const estado = !S.vapid ? `<p class="aviso">Os avisos no celular ainda não foram configurados no servidor.</p>`
+      : !sup ? `<p class="aviso ruim">Este navegador não recebe avisos. Use o Chrome no Android ou instale o app no iPhone.</p>`
+      : ehIOS() && !U.standalone() ? `<p class="aviso">No iPhone, os avisos só funcionam com o app instalado: toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>, abra o app por lá e volte aqui.</p>`
+      : perm === "denied" ? `<p class="aviso ruim">Os avisos estão bloqueados para este site. Libere nas configurações do navegador (cadeado ao lado do endereço → Notificações).</p>` : "";
+    box().innerHTML = `<h2>Avisos no celular</h2>
+      <p class="sub" style="margin-top:0">Cada vez que um cliente marca pelo link, chega uma notificação ${dono() ? "no seu celular e no do barbeiro escolhido" : "no seu celular"}, mesmo com o app fechado. Ative em cada aparelho que você usa.</p>
+      ${estado}
+      <div class="push-estado ${ativo ? "on" : ""}"><b>${ativo ? "Ativado neste aparelho" : "Desativado neste aparelho"}</b><small>${esc(nomeAparelho())}</small></div>
+      <div class="seg" style="margin-top:12px">${ativo ? `<button class="btn btn-sec" id="pTeste">Enviar aviso de teste</button><button class="btn btn-sec" id="pDesl">Desativar</button>`
+        : `<button class="btn" id="pAtivar" ${!S.vapid || !sup || perm === "denied" || (ehIOS() && !U.standalone()) ? "disabled" : ""}>Ativar avisos neste aparelho</button>`}</div>
+      ${dono() ? `<h2 style="margin-top:32px">Lembrete por WhatsApp</h2>
+      <p class="sub" style="margin-top:0">15 minutos antes do horário, o cliente recebe uma mensagem automática no WhatsApp. O número dele é obrigatório ao agendar.</p>
+      <form id="fLemb" class="form-grid">
+        <label class="switch full"><input type="checkbox" name="lemb" ${c.lembreteWhats ? "checked" : ""}> Mandar lembrete 15 min antes</label>
+
+        <div class="whats-prev full"><small>Exemplo da mensagem</small>Olá, João! Passando para lembrar do seu horário na ${esc(ctx.b.nome)} hoje às 15:00 (Corte). Se não puder vir, avise a barbearia. Até já!</div>
+        <button class="btn full">Salvar lembrete</button></form>` : ""}`;
+    const at = $("#pAtivar"); if (at) at.onclick = async () => { at.disabled = true; await ativarPush(); avisos(); };
+    const te = $("#pTeste"); if (te) te.onclick = async () => { te.disabled = true;
+      try { const r = await S.testarPush(sub.endpoint); U.toast(r.enviados ? "Aviso enviado. Deve chegar em segundos." : (r.erro || "Não foi possível enviar.")); }
+      catch (er) { U.toast(er.message); } te.disabled = false; };
+    const de = $("#pDesl"); if (de) de.onclick = async () => { try { await S.removerPush(sub.endpoint).catch(() => {}); await sub.unsubscribe(); U.toast("Avisos desativados neste aparelho."); } catch (er) { U.toast(er.message); } avisos(); };
+    const fl = $("#fLemb");
+    if (fl) {
+      fl.onsubmit = e => { e.preventDefault(); salvarCfg({ lembreteWhats: fl.lemb.checked }).then(avisos); };
+    }
+  }
+
+  // ---------- mensagens prontas para o cliente ----------
+  function mensagensWhats(a, depois) {
+    const p = (a.nome || "").trim().split(" ")[0], link = U.linkBarbearia(ctx.b.slug), hj = a.data === U.hoje(), am = a.data === A.addDays(U.hoje(), 1);
+    const quando = hj ? "hoje" : am ? "amanhã" : fmtData(a.data, true), prof = ctx.profs.length > 1 && a.prof_id ? " com " + nomeProf(a.prof_id) : "";
+    const M = [
+      ["Confirmar", `Olá, ${p}! Seu horário na ${ctx.b.nome} está confirmado: ${a.servico_nome}${prof}, ${quando} às ${a.hora}. Até lá!`],
+      ["Lembrete", `Olá, ${p}! Passando para lembrar do seu horário na ${ctx.b.nome} ${quando} às ${a.hora} (${a.servico_nome}). Te esperamos!`],
+      ["Atraso", `Olá, ${p}! Estamos com um pequeno atraso hoje. Consegue chegar uns 15 minutos depois do seu horário das ${a.hora}?`],
+      ["Remarcar", `Olá, ${p}! Precisamos remarcar seu horário de ${quando} às ${a.hora}. Escolha outro por aqui: ${link}`],
+      ["Agradecer", `Valeu pela visita, ${p}! Quando quiser voltar, é só agendar: ${link}`],
+      ["Escrever", `Olá, ${p}! `]];
+    const ini = a.status === "concluido" ? 4 : hj ? 1 : 0;
+    const m = U.modal(`<h2>Mensagem para ${esc(a.nome)}</h2>
+      <div class="seg chips-filtro" id="zModelos" style="margin-bottom:10px">${M.map(([t], i) => `<button type="button" class="chip chip-sm ${i === ini ? "on" : ""}" data-i="${i}">${t}</button>`).join("")}</div>
+      <form id="fZap" class="form-grid">
+        <label class="full"><span class="sr">Mensagem</span><textarea name="msg" rows="5" maxlength="1000">${esc(M[ini][1])}</textarea></label>
+        <label class="full">WhatsApp do cliente<input name="tel" type="tel" inputmode="tel" value="${esc(a.telefone || "")}" placeholder="(00) 00000-0000" maxlength="20" required></label>
+        ${a.telefone ? "" : `<p class="sub full" style="margin:0">Este cliente não deixou o número. Se digitar, ele fica salvo no agendamento.</p>`}
+        <p class="erro full" id="zErro"></p>
+        <button class="btn btn-ok full">Abrir no WhatsApp</button><button type="button" class="btn btn-sec full" data-fechar>Cancelar</button></form>`);
+    const f = m.querySelector("#fZap");
+    m.querySelector("#zModelos").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return;
+      m.querySelectorAll("#zModelos .chip").forEach(x => x.classList.toggle("on", x === b)); f.msg.value = M[+b.dataset.i][1]; f.msg.focus(); };
+    f.onsubmit = async e => {
+      e.preventDefault(); const tel = U.soDig(f.tel.value);
+      if (tel.length < 10) { m.querySelector("#zErro").textContent = "Digite o WhatsApp com DDD."; return; }
+      window.open(wa(tel, f.msg.value.trim()), "_blank", "noopener");
+      if (tel !== U.soDig(a.telefone)) { try { await S.atualizar(ctx.bid, a.id, { telefone: f.tel.value.trim() }); a.telefone = f.tel.value.trim(); if (depois) depois(); } catch {} }
+      U.fecharModal();
+    };
+  }
+
   const CORES_TEMA = [["#b8893b", "Dourado (padrão)"], ["#1f6f5c", "Verde"], ["#1d4e89", "Azul"], ["#7a1f2b", "Vinho"], ["#c0392b", "Vermelho"], ["#d4691a", "Laranja"], ["#6b3fa0", "Roxo"], ["#3d3d3d", "Grafite"]];
   function visual() {
     const c = cfg(); let cor = c.cor || "";
@@ -1224,10 +1321,10 @@
       <label>Instagram<input name="instagram" value="${esc(c.instagram)}" placeholder="seuperfil"></label>
       <label class="full">Endereço<input name="endereco" value="${esc(c.endereco)}"></label>
       <label class="full">Link do Google Maps (opcional)<input name="mapsUrl" type="url" value="${esc(c.mapsUrl)}"></label>
-      <label class="switch full"><input type="checkbox" name="pedirTelefone" ${c.pedirTelefone ? "checked" : ""}> Pedir WhatsApp do cliente (opcional para ele)</label>
+
       <button class="btn full">Salvar dados</button></form>
-      <h2 style="margin-top:28px">Avisos de novos agendamentos</h2><p class="sub">Com o painel aberto, chega um aviso a cada novo agendamento.</p>
-      <button class="btn btn-sec" id="ajNotif">Ativar notificações</button>
+      <h2 style="margin-top:28px">Avisos e lembretes</h2><p class="sub">Aviso no celular a cada agendamento e lembrete por WhatsApp para o cliente.</p>
+      <button class="btn btn-sec" id="ajNotif">Configurar avisos</button>
       <h2 style="margin-top:28px">Backup</h2><button class="btn btn-sec" id="ajExp">Baixar agendamentos (CSV)</button>`;
     $("#ajIcone").onclick = escolherIcone;
     const prevCapa = $("#capaPrev"), opIn = $("#capaOp"), btSalvarOp = $("#ajCapaSalvar");
@@ -1248,9 +1345,9 @@
     $("#fAj").onsubmit = e => {
       e.preventDefault(); const f = e.target;
       salvarCfg({ slogan: f.slogan.value.trim(), whatsapp: U.soDig(f.whatsapp.value), instagram: f.instagram.value.trim().replace("@", ""),
-        endereco: f.endereco.value.trim(), mapsUrl: f.mapsUrl.value.trim(), pedirTelefone: f.pedirTelefone.checked }, f.nome.value.trim() || ctx.b.nome);
+        endereco: f.endereco.value.trim(), mapsUrl: f.mapsUrl.value.trim() }, f.nome.value.trim() || ctx.b.nome);
     };
-    $("#ajNotif").onclick = async () => { try { const p = await Notification.requestPermission(); U.toast(p === "granted" ? "Notificações ativadas." : "Permissão negada no navegador."); } catch { U.toast("Este navegador não suporta notificações."); } };
+    $("#ajNotif").onclick = () => { aba = "avisos"; desenhar(); };
     $("#ajExp").onclick = async () => {
       const l = await S.listar(ctx.bid, "2000-01-01", "2100-01-01"), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       U.baixar(`agendamentos-${ctx.b.slug}.csv`, "﻿" + ["data;hora;cliente;telefone;servico;barbeiro;preco;status;origem"].concat(l.map(a =>

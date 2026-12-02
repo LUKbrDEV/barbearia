@@ -130,6 +130,58 @@ Sem IA configurada, o atendente já funciona com respostas automáticas. Para el
 A IA nunca grava nada sozinha: ela sugere o horário e o cliente confirma pelo app, que usa a mesma
 função `agendar` do banco (com as mesmas travas de horário ocupado). Limite de 40 mensagens a cada 10 min por IP.
 
+## Avisos e lembretes
+
+Três coisas, todas no painel em **Mais → Avisos no celular e lembretes**:
+
+1. **Aviso no celular do barbeiro** a cada agendamento feito pelo cliente (Web Push). Chega no dono e no barbeiro escolhido, mesmo com o app fechado. Cada pessoa ativa no próprio aparelho. No iPhone só funciona com o app instalado na tela inicial (iOS 16.4+).
+2. **Mensagem de WhatsApp para o cliente** a partir da marcação: no detalhe do agendamento (e no card do próximo cliente) há modelos prontos (confirmar, lembrete, atraso, remarcar, agradecer, livre) que abrem o WhatsApp do barbeiro com o texto pronto.
+3. **Lembrete automático 15 min antes** pelo WhatsApp, enviado pelo número oficial do LKBarber (API da Meta). Cada barbearia liga ou desliga. O WhatsApp do cliente é obrigatório ao agendar (o banco recusa agendamento sem número válido).
+
+### Configuração (uma vez)
+
+**a) Chaves VAPID (avisos no celular).** No PowerShell, na pasta do projeto:
+```powershell
+npx web-push generate-vapid-keys
+```
+- A **Public Key** vai em `js/config.js` → `VAPID_PUBLIC_KEY`.
+- As duas vão nos Secrets do Supabase: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_CONTATO` (ex.: `mailto:seu@email.com`).
+
+**b) Token interno** (o banco usa para chamar a função): gere 40 caracteres aleatórios, como no passo 2.3, e grave como Secret `AVISOS_TOKEN`.
+
+**c) Função `notificar`:** publique `supabase/functions/notificar/index.ts` com o nome `notificar` e **Verify JWT desligado**
+(ou `npx supabase functions deploy notificar --no-verify-jwt`).
+
+**d) Banco:** rode o `supabase/schema.sql` de novo (ele liga `pg_net` e `pg_cron`, cria a tabela de inscrições e agenda a checagem de lembretes a cada minuto). Depois, no SQL Editor:
+```sql
+insert into servidor_config (chave, valor) values
+  ('functions_url', 'https://SEU-PROJETO.supabase.co/functions/v1'),
+  ('avisos_token',  'O-MESMO-AVISOS_TOKEN')
+on conflict (chave) do update set valor = excluded.valor;
+```
+Se o `pg_net` ou o `pg_cron` não ligarem pelo SQL, ative em **Database → Extensions** e rode o schema de novo.
+
+**e) WhatsApp oficial (lembretes):**
+1. Em **developers.facebook.com** crie um app do tipo *Business* e adicione o produto **WhatsApp**. Cadastre e verifique o número que vai enviar.
+2. Em **WhatsApp Manager → Modelos de mensagem**, crie um modelo:
+   - Nome: `lembrete_horario` · Categoria: **Utilidade** · Idioma: **Português (BR)**
+   - Corpo: `Olá, {{1}}! Passando para lembrar do seu horário na {{2}} hoje às {{3}} ({{4}}). Se não puder vir, avise a barbearia. Até já!`
+   - Exemplos: `João`, `Barbearia Navalha`, `15:00`, `Corte`
+3. Crie um **usuário do sistema** no Business Manager com acesso ao app e gere um **token permanente** com `whatsapp_business_messaging`.
+4. Secrets do Supabase:
+   | Nome | Valor |
+   |---|---|
+   | `WHATSAPP_TOKEN` | token permanente |
+   | `WHATSAPP_PHONE_ID` | "Phone number ID" (não é o número) |
+   | `WHATSAPP_MODELO` | opcional, padrão `lembrete_horario` |
+   | `WHATSAPP_VERSAO` | opcional, padrão `v21.0` |
+
+Custo: a Meta cobra cada mensagem de modelo de **Utilidade** (centavos no Brasil); a conta é sua, da plataforma.
+O lembrete só sai para agendamentos marcados com mais de 20 min de antecedência e nunca repete.
+
+**Testar:** no painel, ative os avisos e toque em **Enviar aviso de teste**. Para o lembrete, marque um horário daqui a ~30 min com o seu número e espere.
+Os registros ficam em Edge Functions → `notificar` → Logs.
+
 ## Cor do tema e fotos dos serviços
 
 - **Cor**: o dono escolhe em **Mais → Cor do tema e atendente virtual**. Fica em `config.cor`; o app gera um tom

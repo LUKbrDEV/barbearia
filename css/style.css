@@ -881,3 +881,15 @@ body.chat-aberto .chat-btn{display:none}
 }
 @media (prefers-reduced-motion:reduce){.chat-painel,.chat-dig i{animation:none}.chat-btn-txt{transition:none}}
 body.tem-chat main{padding-bottom:84px}
+
+/* ===== avisos no celular e WhatsApp ===== */
+.conv-push{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.conv-push>span:first-child{flex:1 1 220px}
+.push-estado{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;border:1px solid var(--borda);background:var(--cartao);border-left:4px solid var(--borda-forte)}
+.push-estado.on{border-left-color:var(--ok)}
+.push-estado small{color:var(--mut)}
+.whats-prev{background:light-dark(#e7f6e7,#1d2b20);color:var(--ink);border-radius:12px 12px 12px 4px;padding:12px 14px;font-size:15px;line-height:1.45;max-width:420px}
+.whats-prev small{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}
+.dica-tel{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+#fZap textarea{min-height:120px;resize:vertical;line-height:1.45}
+body.sem-chat-btn .chat-btn{display:none}

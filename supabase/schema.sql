@@ -210,6 +210,8 @@ declare
 begin
   select * into b from barbearias where slug = lower(p_slug);
   if b.id is null or not liberada(b) then raise exception 'indisponivel'; end if;
+  -- WhatsApp do cliente é obrigatório (lembrete e contato)
+  if char_length(regexp_replace(coalesce(p_tel, ''), '\D', '', 'g')) not between 10 and 13 then raise exception 'telefone invalido'; end if;
   select e into s from jsonb_array_elements(b.config->'servicos') e where e->>'id' = p_servico limit 1;
   if s is null then raise exception 'servico invalido'; end if;
   if p_data < hoje_br() then raise exception 'data no passado'; end if;
@@ -736,3 +738,101 @@ grant execute on function pedir_assinatura(text, uuid, text, text), meu_plano(te
   agendar_plano(text, text, uuid, text, text, date, time, text) to anon, authenticated;
 grant execute on function renovar_assinante(uuid, numeric, boolean) to authenticated;
 grant execute on function dados_publicos(text) to anon, authenticated;
+
+-- =====================================================================
+-- Avisos no celular (Web Push) e lembrete por WhatsApp 15 min antes
+-- Depois de rodar, preencha servidor_config (veja o LEIAME, seção "Avisos e lembretes").
+-- =====================================================================
+do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net: %', sqlerrm; end $$;
+do $$ begin create extension if not exists pg_cron; exception when others then raise notice 'pg_cron: %', sqlerrm; end $$;
+
+alter table agendamentos add column if not exists lembrete_em timestamptz;
+
+-- endereço das funções e token interno: só o servidor lê
+create table if not exists servidor_config (chave text primary key, valor text not null);
+alter table servidor_config enable row level security;
+revoke all on servidor_config from anon, authenticated;
+
+create table if not exists push_inscricoes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  barbearia_id uuid not null references barbearias on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  aparelho text not null default '',
+  criado_em timestamptz not null default now()
+);
+create index if not exists push_bid_idx on push_inscricoes (barbearia_id);
+alter table push_inscricoes enable row level security;
+drop policy if exists push_ler on push_inscricoes;
+create policy push_ler on push_inscricoes for select to authenticated using (user_id = auth.uid());
+grant select on push_inscricoes to authenticated;
+
+create or replace function salvar_push(p_bid uuid, p_endpoint text, p_p256dh text, p_auth text, p_aparelho text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or papel_em(p_bid) is null then raise exception 'sem acesso'; end if;
+  if p_endpoint !~ '^https://' or char_length(p_endpoint) > 1000 then raise exception 'inscricao invalida'; end if;
+  delete from push_inscricoes where endpoint = p_endpoint;
+  insert into push_inscricoes (user_id, barbearia_id, endpoint, p256dh, auth, aparelho)
+  values (auth.uid(), p_bid, p_endpoint, left(p_p256dh, 200), left(p_auth, 100), left(coalesce(p_aparelho, ''), 80));
+end $$;
+create or replace function remover_push(p_endpoint text) returns void language sql security definer set search_path = public as $$
+  delete from push_inscricoes where endpoint = p_endpoint and user_id = auth.uid() $$;
+revoke all on function salvar_push(uuid, text, text, text, text), remover_push(text) from public, anon;
+grant execute on function salvar_push(uuid, text, text, text, text), remover_push(text) to authenticated;
+
+-- chama uma Edge Function sem travar quem chamou (o pg_net manda depois do commit)
+create or replace function chamar_funcao(p_nome text, p_corpo jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_url text; v_tok text;
+begin
+  select valor into v_url from servidor_config where chave = 'functions_url';
+  select valor into v_tok from servidor_config where chave = 'avisos_token';
+  if v_url is null or v_tok is null then return; end if;
+  perform net.http_post(url := rtrim(v_url, '/') || '/' || p_nome, body := p_corpo,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-avisos-token', v_tok), timeout_milliseconds := 8000);
+exception when others then
+  raise warning 'chamar_funcao %: %', p_nome, sqlerrm;
+end $$;
+revoke all on function chamar_funcao(text, jsonb) from public, anon, authenticated;
+
+-- novo agendamento feito pelo cliente → aviso no celular do dono e do barbeiro
+create or replace function ag_novo_aviso() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.origem = 'online' then perform chamar_funcao('notificar', jsonb_build_object('tipo', 'novo', 'id', new.id)); end if;
+  return new;
+end $$;
+drop trigger if exists ag_novo_aviso on agendamentos;
+create trigger ag_novo_aviso after insert on agendamentos for each row execute function ag_novo_aviso();
+
+-- lembretes que vencem agora (entre 1 e 16 min para o horário); já marca como enviado para nunca repetir
+create or replace function lembretes_devidos() returns table (id uuid, nome text, telefone text, servico text, data date, hora time, barbearia text, prof text)
+language sql security definer set search_path = public as $$
+  update agendamentos a set lembrete_em = now()
+    from barbearias b
+   where b.id = a.barbearia_id and a.status = 'agendado' and a.lembrete_em is null
+     and coalesce((b.config->>'lembreteWhats')::boolean, false) and liberada(b)
+     and char_length(regexp_replace(coalesce(a.telefone, ''), '\D', '', 'g')) >= 10
+     and (a.data + a.hora) at time zone 'America/Sao_Paulo' between now() + interval '1 minute' and now() + interval '16 minutes'
+     and a.criado_em < (a.data + a.hora) at time zone 'America/Sao_Paulo' - interval '20 minutes'
+  returning a.id, a.nome, a.telefone, a.servico_nome, a.data, a.hora, b.nome, (select p.nome from profissionais p where p.id = a.prof_id) $$;
+create or replace function ha_lembretes() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from agendamentos a join barbearias b on b.id = a.barbearia_id
+   where a.status = 'agendado' and a.lembrete_em is null and a.data between hoje_br() and hoje_br() + 1
+     and coalesce((b.config->>'lembreteWhats')::boolean, false)
+     and char_length(regexp_replace(coalesce(a.telefone, ''), '\D', '', 'g')) >= 10
+     and (a.data + a.hora) at time zone 'America/Sao_Paulo' between now() + interval '1 minute' and now() + interval '16 minutes') $$;
+revoke all on function lembretes_devidos(), ha_lembretes() from public, anon, authenticated;
+grant execute on function lembretes_devidos(), ha_lembretes() to service_role;
+
+-- a cada minuto: se houver lembrete vencendo, chama a função (não gasta nada quando não há)
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    if exists (select 1 from cron.job where jobname = 'lkbarber-lembretes') then perform cron.unschedule('lkbarber-lembretes'); end if;
+    perform cron.schedule('lkbarber-lembretes', '* * * * *',
+      $c$select chamar_funcao('notificar', '{"tipo":"lembretes"}'::jsonb) where ha_lembretes()$c$);
+  end if;
+exception when others then raise notice 'agendamento do lembrete: %', sqlerrm;
+end $$;

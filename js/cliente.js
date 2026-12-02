@@ -35,6 +35,7 @@
     U.rodapeHTML(`<a href="${esc(painelUrl)}" class="link-painel">Área do barbeiro</a><small class="lukdev">Agenda por <a href="https://${esc(U.dominioRaiz())}/" data-link>${esc(P.nome)}</a> · <a href="/privacidade/">Privacidade</a></small>`);    app().onclick = null;
     U.aplicarTema(d.cfg.cor || null);
     if (window.Chat) window.Chat.mostrar(atual, { rotaHref, fotosServ, guardarAgendamento });
+    document.body.classList.toggle("sem-chat-btn", view === "agendar");
     if (!A.liberada(d.b, U.hoje()) && view === "agendar") return pausada();
     ({ inicio, agendar, meus, info })[view]();
   }
@@ -257,9 +258,9 @@
       ${varios ? `<fieldset id="fsProf" class="travado"><legend><b>${n++}</b> Com quem?</legend><div class="chips-prof" id="escProf"></div></fieldset>` : ""}
       <fieldset id="fsDia" class="travado"><legend><b>${n++}</b> Dia</legend><div class="dias" id="escDia"></div></fieldset>
       <fieldset id="fsHora" class="travado"><legend><b>${n++}</b> Horário</legend><div class="horas" id="escHora"></div></fieldset>
-      <fieldset id="fsNome" class="travado"><legend><b>${n++}</b> Seu nome</legend>
+      <fieldset id="fsNome" class="travado"><legend><b>${n++}</b> Seu nome e WhatsApp</legend>
         <label class="campo"><span class="sr">Seu nome</span><input id="inNome" autocomplete="name" placeholder="Como podemos te chamar?" maxlength="60"></label>
-        ${cfg.pedirTelefone ? `<label class="campo"><span class="sr">WhatsApp</span><input id="inTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="WhatsApp (opcional)" maxlength="20"></label>` : ""}</fieldset>
+        <label class="campo"><span class="sr">Seu WhatsApp</span><input id="inTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Seu WhatsApp com DDD" maxlength="20" required></label>${cfg.lembreteWhats ? `<small class="dica-tel">Você recebe um lembrete no WhatsApp 15 minutos antes.</small>` : ""}</fieldset>
       <p class="erro" id="erroAg" role="alert"></p>
       <div class="barra-conf"><div id="resumo" class="resumo">Escolha um serviço</div><button class="btn" id="btnConf" disabled>Confirmar</button></div>
     </form></div>`;
@@ -294,7 +295,7 @@
       if (t.name === "hora") { st.hora = t.value; setTimeout(() => $("#inNome").focus(), 50); }
       atualizar();
     };
-    $("#inNome").oninput = atualizar;
+    $("#inNome").oninput = atualizar; if ($("#inTel")) $("#inTel").oninput = atualizar;
     f.onsubmit = confirmar;
   }
   const profSel = () => atual.profs.find(p => p.id === st.prof);
@@ -335,12 +336,14 @@
     const precoTxt = s ? (usaPlano(s) ? "incluso no plano" : money(s.preco) + (planoMarcado() ? " · fora do plano" : "")) : "";
     if (s) r = `<b>${esc(s.nome)}</b> · ${precoTxt}${varios ? " · " + esc(st.prof ? profSel().nome : "qualquer barbeiro") : ""}<br>` + (st.dia ? esc(fmtData(st.dia)) + (st.hora ? " às " + st.hora : " · escolha o horário") : "escolha o dia");
     $("#resumo").innerHTML = r;
-    $("#btnConf").disabled = !(s && st.dia && st.hora && nome.length >= 2);
+    const telOk = U.soDig($("#inTel").value).length >= 10;
+    $("#btnConf").disabled = !(s && st.dia && st.hora && nome.length >= 2 && telOk);
   }
   async function confirmar(e) {
     e.preventDefault();
     const nome = $("#inNome").value.trim(), tel = $("#inTel") ? $("#inTel").value.trim() : "";
     if (nome.length < 2) { $("#erroAg").textContent = "Digite seu nome."; return; }
+    if (U.soDig(tel).length < 10) { $("#erroAg").textContent = "Digite seu WhatsApp com DDD."; return; }
     const btn = $("#btnConf"); btn.disabled = true; btn.textContent = "Agendando…";
     try {
       const s = atual.cfg.servicos.find(x => x.id === st.serv);
