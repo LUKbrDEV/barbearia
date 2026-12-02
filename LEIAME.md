@@ -109,6 +109,34 @@ Com a conta Asaas de produção aprovada: gere a chave de produção, troque `AS
 - **Termos de Uso** (`/termos/`) e **Política de Privacidade** (`/privacidade/`): preencha `responsavel`, `documento`,
   `email` e `foro` no `config.js`. São um ponto de partida alinhado ao que o app faz; vale revisar com um advogado.
 
+## Atendente virtual (chatbot com IA)
+
+Cada barbearia ganha um botão **Atendimento** na página do cliente. Ele faz agendamento rápido por botões
+(serviço → barbeiro → horário → nome → confirmar) e responde preço, horário, endereço, planos e produtos.
+O dono liga/desliga e escreve informações extras em **Mais → Cor do tema e atendente virtual**.
+
+Sem IA configurada, o atendente já funciona com respostas automáticas. Para ele entender perguntas livres
+("tem horário amanhã de manhã com o Léo?"), publique a função `chatbot`:
+
+- Supabase → **Edge Functions → Deploy a new function → Via Editor** → nome `chatbot` → cole `supabase/functions/chatbot/index.ts` → Deploy → desligue **Verify JWT**.
+  Ou: `npx supabase functions deploy chatbot --no-verify-jwt`
+- **Secrets**: adicione UMA das chaves:
+  | Nome | Valor |
+  |---|---|
+  | `ANTHROPIC_API_KEY` | chave da Anthropic (console.anthropic.com), usa o Claude |
+  | `GEMINI_API_KEY` | chave do Google AI Studio (tem cota grátis), usa o Gemini |
+  | `IA_MODELO` | opcional: troca o modelo (padrão `claude-haiku-5-5` ou `gemini-2.5-flash`) |
+
+A IA nunca grava nada sozinha: ela sugere o horário e o cliente confirma pelo app, que usa a mesma
+função `agendar` do banco (com as mesmas travas de horário ocupado). Limite de 40 mensagens a cada 10 min por IP.
+
+## Cor do tema e fotos dos serviços
+
+- **Cor**: o dono escolhe em **Mais → Cor do tema e atendente virtual**. Fica em `config.cor`; o app gera um tom
+  para fundo claro e outro para fundo escuro, com contraste de leitura. Vale na página do cliente e no painel.
+- **Fotos**: até 6 por serviço (`config.servicos[].fotos = [{k, v}]`, arquivos `serv-ID-K.webp` no bucket `logos`).
+  A foto única antiga (`foto`) continua funcionando e vira a primeira da lista quando o dono edita.
+
 ## Ícone de cada barbearia
 Dono → Mais → **Ícone, dados, link e QR Code** → Enviar ícone. O app recorta e gera 3 PNGs (512, 192 e
 "maskable" para Android) e salva no Storage (bucket `logos`, criado pelo `schema.sql`). O ícone aparece no

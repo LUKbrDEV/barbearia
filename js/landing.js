@@ -1,5 +1,5 @@
 {
-  const U = window.UI, S = window.Store, P = window.PLATAFORMA;
+  const U = window.UI, S = window.Store, P = window.PLATAFORMA, A = window.Agenda;
   const { esc, money, $ } = U;
   const app = () => $("#app");
 
@@ -15,16 +15,43 @@
   function inicio() {
     topoSite();
     app().innerHTML = LANDING_HTML || `<div class="form-pag"><h1>${esc(P.nome)}</h1></div>`;
-    document.querySelectorAll(".dominio").forEach(el => el.textContent = dominio());
     const wa = $("#waVendas");
     if (wa) { if (P.suporteWhatsapp) wa.href = U.wa(P.suporteWhatsapp, "Olá! Quero saber mais sobre o " + P.nome + "."); else wa.hidden = true; }
     if (P.demoSlug) S.publico(P.demoSlug).then(d => { const l = $("#demoLink"); if (d && l) { l.hidden = false; l.href = U.linkBarbearia(P.demoSlug); l.removeAttribute("data-link"); } }).catch(() => {});
-    const tr = $("#telasTrilho");
-    if (tr) { const passo = d => tr.scrollBy({ left: d * (tr.querySelector(".tela").offsetWidth + 16), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      $("#telaAnt").onclick = () => passo(-1); $("#telaProx").onclick = () => passo(1);
-      tr.onkeydown = e => { if (e.key === "ArrowRight") passo(1); if (e.key === "ArrowLeft") passo(-1); }; }
-    U.planos().then(l => { const el = $("#lPlanos"); if (el && l.length) el.innerHTML = cartoesPlanos(l, "/cadastro", "Começar teste grátis"); if (window.ScrollTrigger) ScrollTrigger.refresh(); }).catch(() => {});
-    if (window.Movimento) requestAnimationFrame(() => window.Movimento.iniciar());
+    U.planos().then(l => { const el = $("#lPlanos"); if (el && l.length) el.innerHTML = linhasPlanos(l); }).catch(() => {});
+    folhaDoDia();
+  }
+
+  // a folha de sábado que vai enchendo sozinha (a única animação da página)
+  const INI = 9 * 60, FIM = 17 * 60, PASSO = 30;
+  const JA = [{ c: 2, h: "09:00", d: 30, n: "Carlos", s: "Corte" }, { c: 3, h: "09:30", d: 60, n: "Pedro", s: "Corte + barba" },
+    { c: 2, h: "11:00", d: 30, n: "Thiago", s: "Barba" }, { c: 3, h: "14:00", d: 30, n: "Vini", s: "Degradê" }];
+  const NOVOS = [{ c: 2, h: "10:00", d: 60, n: "João", s: "Corte + barba", q: "marcou às 23:41" },
+    { c: 3, h: "11:00", d: 30, n: "Felipe", s: "Corte", q: "marcou no domingo" }, { c: 2, h: "13:00", d: 30, n: "Gabriel", s: "Sobrancelha", q: "marcou às 06:12" },
+    { c: 3, h: "15:00", d: 60, n: "Matheus", s: "Corte + barba", q: "marcou às 21:03" }, { c: 2, h: "15:30", d: 30, n: "Lucas", s: "Degradê", q: "marcou às 00:27" },
+    { c: 3, h: "16:30", d: 30, n: "André", s: "Corte", q: "marcou agora" }];
+  let folhaT = null;
+  function folhaDoDia() {
+    clearTimeout(folhaT);
+    const g = $("#vGrade"), cont = $("#vContador"); if (!g) return;
+    const lin = hm => { const [h, m] = hm.split(":").map(Number); return 2 + (h * 60 + m - INI) / PASSO; };
+    let html = "";
+    for (let t = INI; t < FIM; t += PASSO) { const r = 2 + (t - INI) / PASSO, hm = A.toHM(t);
+      html += `<span class="v-hora${t % 60 ? "" : " cheia"}" style="grid-row:${r}">${t % 60 ? "" : hm}</span><span class="v-linha" style="grid-row:${r}"></span>`; }
+    const bloco = (x, novo) => `<div class="v-ag${novo ? " novo entra" : ""}" style="grid-column:${x.c};grid-row:${lin(x.h)}/span ${x.d / PASSO}"><b>${x.h} ${esc(x.n)}</b>${x.d > 30 || novo ? `<small>${esc(novo ? x.q : x.s)}</small>` : ""}</div>`;
+    g.insertAdjacentHTML("beforeend", html + JA.map(x => bloco(x)).join(""));
+    let i = 0;
+    const conta = () => { cont.textContent = i === 1 ? "1 marcado pelo link" : i + " marcados pelo link"; };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { g.insertAdjacentHTML("beforeend", NOVOS.map(x => bloco(x, true)).join("")); i = NOVOS.length; return conta(); }
+    const proximo = () => { if (!g.isConnected || i >= NOVOS.length) return; g.insertAdjacentHTML("beforeend", bloco(NOVOS[i++], true)); conta(); folhaT = setTimeout(proximo, 1300); };
+    folhaT = setTimeout(proximo, 900);
+  }
+  function linhasPlanos(l) {
+    const meio = l.length > 2 ? Math.floor((l.length - 1) / 2) : -1;
+    return l.map((p, i) => `<div class="v-plano${i === meio ? " dest" : ""}"><b>${esc(p.nome)}</b>
+      <span>${p.max_prof ? `Até ${p.max_prof} barbeiro${p.max_prof > 1 ? "s" : ""}` : "Barbeiros sem limite"}${p.descricao ? ". " + esc(p.descricao) : ""}</span>
+      <span class="v-preco">${money(p.preco)}<small>/mês</small></span>
+      <a class="v-btn v-btn-linha" href="/cadastro" data-link>Testar ${P.diasTeste} dias grátis</a></div>`).join("");
   }
   const dominio = () => U.dominioRaiz();
   function cartoesPlanos(l, href, txt, atual) {

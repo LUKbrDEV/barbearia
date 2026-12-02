@@ -81,6 +81,33 @@
     $("#rodape").innerHTML = `${extra}<small class="lukdev">Feito por LukDev</small>`;
   }
 
+  // cor da barbearia: gera uma versão para fundo claro e outra para fundo escuro, com contraste de leitura
+  const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || "").trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const rgbHex = c => "#" + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const mistura = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  function variantesCor(hex) {
+    const c = hexRgb(hex); if (!c) return null;
+    const BR = [255, 255, 255], ES = [28, 28, 28];
+    let cl = c, ce = c;
+    for (let t = 0; t <= 1 && contraste(cl, BR) < 4.6; t += .05) cl = mistura(c, [0, 0, 0], t);
+    for (let t = 0; t <= 1 && contraste(ce, ES) < 4.6; t += .05) ce = mistura(c, BR, t);
+    return { claro: rgbHex(cl), escuro: rgbHex(ce), tintaClaro: rgbHex(mistura(c, BR, .86)), tintaEscuro: rgbHex(mistura(c, [32, 32, 32], .78)), rgb: c.join(",") };
+  }
+  const VARS_TEMA = ["--verm", "--verm-tx", "--tinta", "--tema-d", "--tema-tinta-d", "--noite"];
+  function aplicarTema(hex) {
+    const r = document.documentElement, v = hex ? variantesCor(hex) : null;
+    VARS_TEMA.forEach(k => r.style.removeProperty(k));
+    r.classList.toggle("tema-proprio", !!v);
+    if (!v) return;
+    r.style.setProperty("--verm", `light-dark(${v.claro},${v.escuro})`);
+    r.style.setProperty("--verm-tx", "light-dark(#ffffff,#161616)");
+    r.style.setProperty("--tinta", `light-dark(${v.tintaClaro},${v.tintaEscuro})`);
+    r.style.setProperty("--tema-d", v.escuro); r.style.setProperty("--tema-tinta-d", v.tintaEscuro);
+    r.style.setProperty("--noite", `radial-gradient(70% 90% at 88% 0%,rgba(${v.rgb},.32),transparent 60%),radial-gradient(60% 80% at 0% 100%,rgba(${v.rgb},.16),transparent 62%),#161616`);
+  }
+
   function partes() {
     let cam = decodeURIComponent(location.pathname); if (cam.startsWith(BASE)) cam = "/" + cam.slice(BASE.length);
     const p = cam.split("/").filter(Boolean);
@@ -107,7 +134,8 @@
   addEventListener("popstate", rota);
 
   function rota() {
-    fecharModal(); window.scrollTo(0, 0);
+    fecharModal(); window.scrollTo(0, 0); aplicarTema(null);
+    if (window.Chat) window.Chat.esconder();
     const sub = subdominioSlug();
     const p = partes(), r = sub ? (p[1] || "") : (p[0] || "");
     if (sub && r === "painel") {
@@ -181,6 +209,6 @@
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register(url("/sw.js")).catch(() => {}); } catch {} }
 
   window.UI = { $, esc, money, DIAS, diasTxt, ls, fmtData, cap, durTxt, soDig, wa, slugify, hoje, iniciais, toast, modal, fecharModal, baixar, ics, copiar,
-    moldura, rodapeHTML, go, rota, partes, url, abs, dominioRaiz, subdominioSlug, linkBarbearia, BASE, standalone, manifestPara, manifestPadrao, ICON, planos, iconesDe };
+    moldura, rodapeHTML, aplicarTema, variantesCor, go, rota, partes, url, abs, dominioRaiz, subdominioSlug, linkBarbearia, BASE, standalone, manifestPara, manifestPadrao, ICON, planos, iconesDe };
   addEventListener("DOMContentLoaded", rota);
 }

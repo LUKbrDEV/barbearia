@@ -100,8 +100,9 @@
     const tabs = dono()
       ? [{ id: "agenda", txt: "Agenda" }, { id: "bloq", txt: "Bloqueios" }, { id: "rel", txt: "Relatórios" }, { id: "cli", txt: "Clientes" }, { id: "mais", txt: "Mais" }]
       : [{ id: "agenda", txt: "Agenda" }, { id: "bloq", txt: "Folgas" }, { id: "rel", txt: "Ganhos" }, { id: "cli", txt: "Clientes" }, { id: "mais", txt: "Mais" }];
-    const extras = ["equipe", "serv", "prod", "plan", "hor", "assin", "aj"];
+    const extras = ["equipe", "serv", "prod", "plan", "hor", "assin", "aj", "visual"];
     const ic = U.iconesDe(ctx.bid, cfg().logo);
+    U.aplicarTema(cfg().cor || null);
     U.moldura({ marca: ctx.b.nome, marcaHref: "/painel", tabs, ativo: extras.includes(aba) ? "mais" : aba, logo: ic && ic.i192,
       acoes: `<a class="btn btn-mini btn-claro" href="${esc(U.linkBarbearia(ctx.b.slug))}">Ver página</a>` });
     $("#tabbar").onclick = e => { const t = e.target.closest("[data-tab]"); if (!t) return; e.preventDefault();
@@ -116,19 +117,19 @@
       if (dias <= 7) aviso = `<div class="aviso">Teste grátis: ${dias === 0 ? "termina hoje" : dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`}. <button class="lnk" data-ir="assin">Assinar agora</button></div>`;
     }
     const titulos = { agenda: "Agenda", bloq: dono() ? "Bloqueios e folgas" : "Minhas folgas", rel: dono() ? "Relatórios" : "Meus ganhos", cli: "Clientes", prod: "Produtos à venda",
-      equipe: "Equipe", serv: "Serviços", plan: "Planos de fidelidade", hor: "Horários", assin: "Assinatura", aj: "Ajustes" };
+      equipe: "Equipe", serv: "Serviços", plan: "Planos de fidelidade", hor: "Horários", assin: "Assinatura", aj: "Ajustes", visual: "Cor e atendente virtual" };
     app().innerHTML = `<div class="p-top"><h1>${titulos[aba]}</h1>${!dono() ? `<span class="tag">Barbeiro · ${esc(nomeProf(ctx.prof_id))}</span>` : ""}</div>
       <div class="p-sec">${aviso}<div id="pc"></div></div>`;
     app().querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { aba = b.dataset.ir; desenhar(); });
-    const fn = { agenda, bloq, rel, cli, equipe, serv, prod, plan, hor, assin, aj }[aba];
-    if ((["equipe", "serv", "prod", "plan", "hor", "assin", "aj"].includes(aba)) && !dono()) { aba = "agenda"; return desenhar(); }
+    const fn = { agenda, bloq, rel, cli, equipe, serv, prod, plan, hor, assin, aj, visual }[aba];
+    if ((["equipe", "serv", "prod", "plan", "hor", "assin", "aj", "visual"].includes(aba)) && !dono()) { aba = "agenda"; return desenhar(); }
     fn();
   }
   const box = () => $("#pc");
 
   function menuMais() {
     const it = dono()
-      ? [["equipe", "Equipe e acessos"], ["serv", "Serviços, preços e fotos"], ["prod", "Produtos à venda"], ["plan", "Planos de fidelidade"], ["hor", "Horários de funcionamento"], ["assin", "Assinatura"], ["aj", "Capa, ícone, dados, link e QR Code"]]
+      ? [["equipe", "Equipe e acessos"], ["serv", "Serviços, preços e fotos"], ["prod", "Produtos à venda"], ["plan", "Planos de fidelidade"], ["hor", "Horários de funcionamento"], ["visual", "Cor do tema e atendente virtual"], ["assin", "Assinatura"], ["aj", "Capa, ícone, dados, link e QR Code"]]
       : [];
     const b = U.modal(`<h2>${esc(ctx.b.nome)}</h2><p style="color:var(--mut);margin-top:-8px">${esc((S.usuario() || {}).email)} · ${dono() ? "Dono" : "Barbeiro"}</p>
       <div class="menu">${it.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("")}
@@ -822,12 +823,17 @@
     b.querySelector("#cpConv").onclick = () => U.copiar(link);
   }
 
+  const MAX_FOTOS = 6;
   function serv() {
-    let lista = JSON.parse(JSON.stringify(cfg().servicos));
+    // normaliza: a foto única antiga vira a primeira da lista
+    let lista = JSON.parse(JSON.stringify(cfg().servicos)).map(s => { const f = S.fotosDoServ(s); delete s.foto; s.fotos = f; return s; });
+    const urlFoto = (s, f) => S.fotoURL(ctx.bid, S.nomeFotoServ(s.id, f.k), f.v);
     const desenharS = () => {
-      box().innerHTML = `<p class="sub" style="margin-top:0">A foto aparece pequena ao lado do serviço; o cliente toca para ver grande.</p><div id="sLista">${lista.map((s, i) => `<div class="serv-ed form-grid" data-i="${i}">
-        <div class="full foto-linha"><div class="miniatura">${s.foto && s.foto.v ? `<img src="${esc(S.fotoURL(ctx.bid, "serv-" + s.id + ".webp", s.foto.v))}" alt="" width="64" height="64">` : `<span aria-hidden="true">sem foto</span>`}</div>
-          <div class="seg" style="margin:0"><button class="btn btn-mini btn-sec" data-foto>${s.foto && s.foto.v ? "Trocar foto" : "Adicionar foto"}</button>${s.foto && s.foto.v ? `<button class="btn btn-mini btn-sec" data-semfoto>Tirar foto</button>` : ""}</div></div>
+      box().innerHTML = `<p class="sub" style="margin-top:0">Até ${MAX_FOTOS} fotos por serviço. A primeira aparece ao lado do serviço; o cliente toca e passa as outras.</p><div id="sLista">${lista.map((s, i) => `<div class="serv-ed form-grid" data-i="${i}">
+        <div class="full fotos-serv">${s.fotos.map((f, j) => `<figure class="fs-item${j ? "" : " capa"}" data-j="${j}"><img src="${esc(urlFoto(s, f))}" alt="Foto ${j + 1} de ${esc(s.nome)}" width="72" height="72">
+            ${j ? `<button type="button" class="fs-bt fs-pri" data-pri title="Usar como primeira foto" aria-label="Usar como primeira foto">★</button>` : `<span class="fs-tag">1ª</span>`}
+            <button type="button" class="fs-bt fs-del" data-tirar aria-label="Tirar esta foto">×</button></figure>`).join("")}
+          ${s.fotos.length < MAX_FOTOS ? `<button type="button" class="fs-add" data-foto aria-label="Adicionar fotos a ${esc(s.nome)}"><span aria-hidden="true">+</span>${s.fotos.length ? "Foto" : "Adicionar fotos"}</button>` : ""}</div>
         <label class="full">Nome<input data-k="nome" value="${esc(s.nome)}" maxlength="40"></label>
         <label>Preço (R$)<input data-k="preco" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.preco)}"></label>
         <label>Duração (min)<input data-k="dur" type="number" inputmode="numeric" min="5" step="5" value="${esc(s.dur)}"></label>
@@ -836,22 +842,29 @@
         <div class="seg" style="margin-top:16px"><button class="btn btn-sec" id="sAdd">+ Novo serviço</button><button class="btn" id="sSalvar">Salvar serviços</button></div>`;
       $("#sLista").oninput = e => { const k = e.target.dataset.k; if (!k) return; const i = +e.target.closest("[data-i]").dataset.i; lista[i][k] = k === "preco" || k === "dur" ? Number(e.target.value) : e.target.value; };
       $("#sLista").onclick = e => {
-        const it = e.target.closest("[data-i]"); if (!it) return; const i = +it.dataset.i;
-        if (e.target.dataset.m) { const j = i + Number(e.target.m); [lista[i], lista[j]] = [lista[j], lista[i]]; desenharS(); }
+        const it = e.target.closest("[data-i]"); if (!it) return; const i = +it.dataset.i, s = lista[i];
+        const fig = e.target.closest("[data-j]"), j = fig ? +fig.dataset.j : -1;
+        if (e.target.dataset.m) { const k = i + Number(e.target.dataset.m); [lista[i], lista[k]] = [lista[k], lista[i]]; desenharS(); }
         if (e.target.hasAttribute("data-del")) { lista.splice(i, 1); desenharS(); }
-        if (e.target.hasAttribute("data-semfoto")) { lista[i].foto = null; fotoNoSalvo(lista[i].id, null); desenharS(); }
-        if (e.target.hasAttribute("data-foto")) escolherArquivo(async arq => {
-          const btn = e.target; btn.disabled = true; btn.textContent = "Enviando…";
-          try { const blob = await fotoQuadrada(arq, 480); await S.enviarLogo(ctx.bid, [{ nome: "serv-" + lista[i].id + ".webp", blob }]);
-            lista[i].foto = { v: Date.now() }; await fotoNoSalvo(lista[i].id, lista[i].foto); desenharS(); }
-          catch (er) { U.toast(er.message); btn.disabled = false; btn.textContent = "Adicionar foto"; }
+        if (e.target.hasAttribute("data-tirar")) { const [f] = s.fotos.splice(j, 1); fotosNoSalvo(s); S.apagarArquivo(ctx.bid, S.nomeFotoServ(s.id, f.k)); desenharS(); }
+        if (e.target.hasAttribute("data-pri")) { const [f] = s.fotos.splice(j, 1); s.fotos.unshift(f); fotosNoSalvo(s); desenharS(); }
+        if (e.target.closest("[data-foto]")) escolherArquivos(MAX_FOTOS - s.fotos.length, async arqs => {
+          const btn = e.target.closest("[data-foto]"); btn.disabled = true; btn.lastChild.textContent = "Enviando…";
+          try {
+            for (const arq of arqs) {
+              const blob = await fotoQuadrada(arq, 720), k = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+              await S.enviarLogo(ctx.bid, [{ nome: S.nomeFotoServ(s.id, k), blob }]);
+              s.fotos.push({ k, v: Date.now() });
+            }
+            await fotosNoSalvo(s); desenharS();
+          } catch (er) { U.toast(er.message); desenharS(); }
         });
       };
-      async function fotoNoSalvo(id, foto) {
-        const salvos = cfg().servicos; if (!salvos.some(x => x.id === id)) return U.toast("Foto pronta. Toque em Salvar serviços.");
-        await salvarCfg({ servicos: salvos.map(x => x.id === id ? Object.assign({}, x, { foto }) : x) });
+      async function fotosNoSalvo(serv) {
+        const salvos = cfg().servicos; if (!salvos.some(x => x.id === serv.id)) return U.toast("Fotos prontas. Toque em Salvar serviços.");
+        await salvarCfg({ servicos: salvos.map(x => { if (x.id !== serv.id) return x; const y = Object.assign({}, x, { fotos: serv.fotos.slice() }); delete y.foto; return y; }) });
       }
-      $("#sAdd").onclick = () => { lista.push({ id: "s" + Date.now().toString(36), nome: "Novo serviço", preco: 0, dur: 30, desc: "" }); desenharS(); };
+      $("#sAdd").onclick = () => { lista.push({ id: "s" + Date.now().toString(36), nome: "Novo serviço", preco: 0, dur: 30, desc: "", fotos: [] }); desenharS(); };
       $("#sSalvar").onclick = () => {
         if (!lista.length) return U.toast("Mantenha ao menos um serviço.");
         if (lista.some(s => !s.nome.trim() || !(s.dur >= 5))) return U.toast("Confira nome e duração (mín. 5 min).");
@@ -859,6 +872,49 @@
       };
     };
     desenharS();
+  }
+  function escolherArquivos(max, cb) {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/png,image/jpeg,image/webp"; inp.multiple = true;
+    inp.onchange = () => {
+      let l = [...inp.files].filter(f => f.size <= 12 * 1024 * 1024);
+      if (l.length < inp.files.length) U.toast("Alguma imagem passou de 12 MB e ficou de fora.");
+      if (l.length > max) { U.toast(`Cabem mais ${max} foto${max > 1 ? "s" : ""} neste serviço.`); l = l.slice(0, max); }
+      if (l.length) cb(l);
+    };
+    inp.click();
+  }
+
+  const CORES_TEMA = [["#b8893b", "Dourado (padrão)"], ["#1f6f5c", "Verde"], ["#1d4e89", "Azul"], ["#7a1f2b", "Vinho"], ["#c0392b", "Vermelho"], ["#d4691a", "Laranja"], ["#6b3fa0", "Roxo"], ["#3d3d3d", "Grafite"]];
+  function visual() {
+    const c = cfg(); let cor = c.cor || "";
+    box().innerHTML = `<h2>Cor da barbearia</h2>
+      <p class="sub" style="margin-top:0">Muda os botões, destaques e o topo da página que o cliente abre, e o seu painel. O sistema ajusta o tom para o texto continuar legível no modo claro e no escuro.</p>
+      <div class="cores cores-tema" id="tCores">${CORES_TEMA.map(([h, n], i) => `<button type="button" class="cor" data-cor="${i ? h : ""}" style="background:${h}" aria-label="${n}" title="${n}"></button>`).join("")}
+        <label class="cor cor-livre" title="Outra cor"><input type="color" id="tLivre" value="${esc(cor || "#b8893b")}" aria-label="Escolher outra cor"></label></div>
+      <div class="tema-prev" id="tPrev"><div class="tp-topo"><b>${esc(ctx.b.nome)}</b><span class="tp-btn">Agendar horário</span></div>
+        <div class="tp-corpo"><span class="tp-chip on">Corte</span><span class="tp-chip">Barba</span><span class="tp-link">Ver fotos</span></div></div>
+      <div class="seg" style="margin-top:12px"><button class="btn" id="tSalvar" disabled>Salvar cor</button></div>
+
+      <h2 style="margin-top:32px">Atendente virtual</h2>
+      <p class="sub" style="margin-top:0">Um botão de atendimento aparece na sua página. Ele responde preço, horário e endereço e marca o cliente nos horários livres, sem você parar o corte.</p>
+      <form id="fChat" class="form-grid">
+        <label class="switch full"><input type="checkbox" name="chat" ${c.chat !== false ? "checked" : ""}> Mostrar o atendente na minha página</label>
+        <label class="full">O que mais o atendente deve saber? (opcional)
+          <textarea name="chatInfo" rows="4" maxlength="800" placeholder="Ex.: Aceitamos Pix e cartão. Tem estacionamento na frente. Criança até 10 anos paga R$ 30.">${esc(c.chatInfo || "")}</textarea></label>
+        <p class="sub full" style="margin:0">Serviços, preços, horários, equipe, endereço e planos ele já sabe pelo seu cadastro.</p>
+        <button class="btn full">Salvar atendente</button></form>`;
+    const marcar = () => {
+      const v = U.variantesCor(cor || "#b8893b"), p = $("#tPrev");
+      p.style.setProperty("--pv", v.escuro); p.style.setProperty("--pc", v.claro); p.style.setProperty("--pt", v.tintaClaro);
+      $("#tCores").querySelectorAll("[data-cor]").forEach(b => b.classList.toggle("on", b.dataset.cor === cor));
+      $("#tCores .cor-livre").classList.toggle("on", !!cor && !CORES_TEMA.some(([h]) => h === cor));
+      $("#tSalvar").disabled = cor === (c.cor || "");
+    };
+    $("#tCores").onclick = e => { const b = e.target.closest("[data-cor]"); if (!b) return; cor = b.dataset.cor; marcar(); };
+    $("#tLivre").oninput = e => { cor = e.target.value; marcar(); };
+    $("#tSalvar").onclick = async () => { await salvarCfg({ cor: cor || null }); U.aplicarTema(cor || null); visual(); };
+    $("#fChat").onsubmit = e => { e.preventDefault(); const f = e.target; salvarCfg({ chat: f.chat.checked, chatInfo: f.chatInfo.value.trim().slice(0, 800) }); };
+    marcar();
   }
   function escolherArquivo(cb) {
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/png,image/jpeg,image/webp";

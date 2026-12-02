@@ -38,151 +38,98 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
 <header class="top" id="topo"><a class="marca" href="./"><img src="icons/icon-192.png" alt="" width="30" height="30"><span>LKBarber</span></a>
   <div class="topo-acoes"><a class="btn btn-mini btn-claro" href="painel">Entrar</a></div></header>
 <main id="app" tabindex="-1">
-<div id="landing">
-  <section class="l-hero">
-    <div class="l-hero-txt">
-      <h1>A agenda da sua barbearia, <em>no celular do cliente.</em></h1>
-      <p class="l-sub">Seu link próprio, horários livres em tempo real e o cliente marca em 4 toques, só com o nome. Cada barbeiro com a sua agenda.</p>
-      <div class="l-ctas"><a class="btn btn-grande" href="cadastro" data-link-l="/cadastro">Testar grátis por 14 dias</a>
-        <a class="btn btn-grande btn-vidro" href="#planos">Ver planos</a></div>
-      <p class="l-mini">Sem cartão para testar. Sem app de loja: o cliente instala direto do navegador. <a id="demoLink" href="demo" data-link-l="/demo" hidden>Ver uma barbearia de exemplo →</a></p>
+<div id="landing" class="v">
+  <section class="v-hero">
+    <div class="v-hero-txt">
+      <h1>A agenda da barbearia enche enquanto você corta.</h1>
+      <p class="v-lead">O cliente abre o seu link, vê os horários livres e marca sozinho, só com o nome. Funciona de madrugada, no domingo e no meio de um degradê.</p>
+      <div class="v-ctas"><a class="v-btn" href="cadastro" data-link-l="/cadastro">Criar minha barbearia grátis</a>
+        <a class="v-btn v-btn-linha" id="demoLink" href="demo" data-link-l="/demo" hidden>Ver uma barbearia de exemplo</a></div>
+      <p class="v-nota">14 dias grátis, sem cartão. Depois, a partir do plano Solo.</p>
     </div>
-    <div class="celular" aria-hidden="true">
-      <div class="cel-tela">
-        <div class="cel-topo"><svg viewBox="0 0 24 24"><use href="#poste"/></svg>Sua barbearia</div>
-        <div class="cel-corpo">
-          <b class="cel-t">Com quem?</b>
-          <div class="cel-profs"><span class="on">Qualquer um</span><span>Rafa</span><span>Léo</span></div>
-          <b class="cel-t">Sábado</b>
-          <div class="cel-horas"><span>09:00</span><span class="x">09:30</span><span class="x">10:00</span><span>10:30</span><span class="on">11:00</span><span>11:30</span><span class="x">13:00</span><span>13:30</span><span>14:00</span></div>
-          <div class="cel-nome">João</div>
-          <div class="cel-btn">Confirmar · Corte</div>
-        </div>
+    <figure class="v-folha" aria-label="Exemplo: agenda de sábado sendo preenchida pelos clientes">
+      <figcaption class="v-folha-cab"><b>Sábado, 13</b><span id="vContador">0 marcados pelo link</span></figcaption>
+      <div class="v-folha-grade" id="vGrade">
+        <div class="v-col-cab"></div><div class="v-col-cab">Rafa</div><div class="v-col-cab">Léo</div>
       </div>
-    </div>
+    </figure>
   </section>
 
-  <section class="band" id="antes-depois">
-    <h2><span class="olho">Antes e depois</span>Chega de marcar horário <em>no WhatsApp</em></h2>
-    <div class="antes-depois">
-      <div class="ad antes"><h3>Sem o LKBarber</h3><ul>
-        <li>Para o corte para responder "tem horário amanhã?"</li>
-        <li>Cliente que manda mensagem à noite fica sem resposta e marca em outro lugar</li>
-        <li>Agenda no caderno, horário duplicado e esquecido</li>
-        <li>Falta sem aviso e cadeira vazia</li>
-        <li>No fim do mês, a comissão é feita na calculadora</li></ul></div>
-      <div class="ad depois"><h3>Com o LKBarber</h3><ul>
-        <li>O cliente vê os horários livres e marca sozinho, 24 horas</li>
-        <li>Você só olha a agenda do dia no celular</li>
-        <li>O sistema não deixa dois clientes no mesmo horário</li>
-        <li>O cliente salva o horário no calendário com lembrete e cancela pelo app</li>
-        <li>Faturamento e comissão de cada barbeiro calculados sozinhos</li></ul></div>
-    </div>
-  </section>
-
-  <section class="band palco" id="palco">
-    <h2><span class="olho">Na prática</span>Marcou no celular dele, <em>apareceu na sua agenda</em></h2>
-    <p class="palco-sub">Sem mensagem, sem anotar em caderno. O horário sai do celular do cliente e cai direto na agenda do barbeiro.</p>
-    <div class="palco-cena" aria-hidden="true">
-      <div class="pc-cel"><div class="pc-tela">
-        <div class="pc-topo"><span class="pc-logo">N</span>Barbearia Navalha</div>
-        <div class="pc-rot">Sábado, 28/11</div>
-        <div class="pc-horas"><span>09:30</span><span class="riscado">10:00</span><span class="esc">10:30</span><span>11:00</span><span class="riscado">11:30</span><span>14:00</span></div>
-        <div class="pc-campo">João</div>
-        <div class="pc-botao">Confirmar · Corte + Barba</div>
-      </div></div>
-      <div class="pc-agenda">
-        <div class="pc-ag-topo">Agenda de hoje <span>Rafa</span></div>
-        <div class="pc-ag-li"><b>09:30</b><span>Carlos<small>Corte</small></span></div>
-        <div class="pc-ag-li pc-novo"><b>10:30</b><span>João<small>Corte + Barba</small></span><em>novo</em></div>
-        <div class="pc-ag-li pc-livre"><b>11:00</b><span>livre</span></div>
-        <div class="pc-ag-li"><b>14:00</b><span>Felipe<small>Degradê</small></span></div>
-      </div>
-      <div class="pc-ticket">
-        <div class="pc-tk-tag">Agendado ✓</div>
-        <div class="pc-tk-serv">Corte + Barba</div>
-        <div class="pc-tk-quando">Sáb 28/11 · 10:30</div>
-        <div class="pc-tk-pe"><span>com Rafa</span><b>R$ 65,00</b></div>
-      </div>
-    </div>
-  </section>
-  <section class="band" id="beneficios">
-    <h2><span class="olho">Recursos</span>Tudo o que a barbearia <em>precisa</em></h2>
-    <div class="beneficios">
-      <div class="bf"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3M19 6l1.5-1.5"/></svg><h3>Agenda aberta 24h</h3><p>Domingo, madrugada, no meio do corte: o cliente marca sem você parar.</p></div>
-      <div class="bf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7a2 2 0 0 1 2 2v6H7z"/><path d="M5 11h13v3H5zM4 9v5M19 9v5M8 14v4M15 14v4M6 18h11M11.5 18v3M8 21h7"/></svg><h3>Cada barbeiro com sua agenda</h3><p>O cliente escolhe com quem cortar ou "qualquer um". Cada barbeiro entra com o próprio login.</p></div>
-      <div class="bf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 14l2 2 4-4"/></svg><h3>Menos faltas</h3><p>O cliente salva o horário no calendário do celular, com lembrete, e cancela pelo app se não puder ir.</p></div>
-      <div class="bf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v16H9zM10 2h4M10 22h4M12 2v2M12 20v2M9 8.5l6-3M9 13l6-3M9 17.5l6-3"/></svg><h3>App com a sua marca</h3><p>Seu logo vira o ícone do app no celular do cliente. Link próprio e QR Code para o balcão.</p></div>
-      <div class="bf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg><h3>Financeiro completo</h3><p>Faturamento, contas fixas, despesas, comissões e o lucro real do mês, sem planilha.</p></div>
-      <div class="bf"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.5" r="3"/><circle cx="6" cy="17.5" r="3"/><path d="M8.4 8.2 20 17M8.4 15.8 20 7"/></svg><h3>Encaixes e folgas</h3><p>Registre quem chegou sem marcar e bloqueie feriados, folgas e horários de almoço.</p></div>
-    </div>
-  </section>
-
-  <section class="band band-escura" id="telas">
-    <h2><span class="olho">Por dentro</span>Veja o app <em>de perto</em></h2>
-    <p class="sub">Telas reais do LKBarber, com uma barbearia de exemplo.</p>
-    <div class="telas" id="telasTrilho" tabindex="0" aria-label="Telas do app">
-      <figure class="tela"><picture><source type="image/webp" srcset="img/tela-pagina.webp"><img src="img/tela-pagina.jpg" width="540" height="1169" loading="lazy" alt="Página da barbearia com logo, equipe e botão Agendar horário"></picture><figcaption><b>A página da barbearia</b>Seu logo, sua equipe, seus serviços e o próximo horário livre.</figcaption></figure>
-      <figure class="tela"><picture><source type="image/webp" srcset="img/tela-agendar.webp"><img src="img/tela-agendar.jpg" width="540" height="1169" loading="lazy" alt="Tela de agendamento com dias e horários livres"></picture><figcaption><b>O cliente agenda</b>Escolhe serviço, barbeiro, dia e horário. Só digita o nome.</figcaption></figure>
-      <figure class="tela"><picture><source type="image/webp" srcset="img/tela-agenda.webp"><img src="img/tela-agenda.jpg" width="540" height="1169" loading="lazy" alt="Agenda do dia no painel do barbeiro"></picture><figcaption><b>A agenda do dia</b>Próximo cliente em destaque, horários livres para encaixe e os próximos dias num toque.</figcaption></figure>
-      <figure class="tela"><picture><source type="image/webp" srcset="img/tela-relatorios.webp"><img src="img/tela-relatorios.jpg" width="540" height="1169" loading="lazy" alt="Financeiro com o lucro do mês, entradas e saídas"></picture><figcaption><b>Financeiro</b>Entradas, contas fixas, despesas e o lucro real do mês.</figcaption></figure>
-    </div>
-    <div class="telas-nav"><button class="btn btn-mini btn-vidro" id="telaAnt" aria-label="Tela anterior">‹</button><button class="btn btn-mini btn-vidro" id="telaProx" aria-label="Próxima tela">›</button></div>
-  </section>
-
-  <section class="band" id="como-funciona">
-    <h2><span class="olho">Passo a passo</span>Como <em>funciona</em></h2>
-    <ol class="passos">
-      <li><b>Crie sua barbearia</b><span>Escolha o endereço: <span class="dominio">lukbrdev.github.io/barbearia/</span><i>sua-barbearia</i>.</span></li>
-      <li><b>Configure em minutos</b><span>Serviços, preços, horários, seu logo e a equipe. Cada barbeiro recebe um convite.</span></li>
-      <li><b>Divulgue o link</b><span>Na bio do Instagram, no WhatsApp ou no QR Code do balcão.</span></li>
+  <section class="v-sec v-fluxo">
+    <div class="v-sec-cab"><h2>Para o cliente, são quatro toques</h2>
+      <p>Sem baixar app, sem criar conta. Ele escolhe e pronto: o horário aparece na agenda do barbeiro na mesma hora.</p></div>
+    <ol class="v-passos">
+      <li><b>Serviço</b><span>Corte, barba, combo, com preço e duração.</span></li>
+      <li><b>Barbeiro</b><span>Um da equipe ou “qualquer um”, para achar horário mais cedo.</span></li>
+      <li><b>Dia e hora</b><span>Só aparecem os horários realmente livres.</span></li>
+      <li><b>Nome</b><span>E o WhatsApp, se você quiser pedir.</span></li>
     </ol>
-  </section>
-
-  <section class="band band-escura">
-    <h2><span class="olho">Para todo mundo</span>Um app, <em>três visões</em></h2>
-    <div class="tres">
-      <div><h3>Cliente</h3><ul><li>Agenda sem cadastro, só o nome</li><li>Escolhe o barbeiro ou "qualquer um"</li><li>Lembrete no calendário e aviso no WhatsApp</li><li>Cancela sozinho, sem ligar</li></ul></div>
-      <div><h3>Barbeiro</h3><ul><li>Vê só a própria agenda</li><li>Conclui, marca falta, faz encaixe</li><li>Bloqueia as próprias folgas</li><li>Acompanha o que ganhou</li></ul></div>
-      <div><h3>Dono</h3><ul><li>Agenda de toda a equipe</li><li>Serviços, preços e horários</li><li>Faturamento e comissão por barbeiro</li><li>Histórico de clientes</li></ul></div>
+    <div class="v-telas" id="telasTrilho" tabindex="0" aria-label="Telas reais do app">
+      <figure><picture><source type="image/webp" srcset="img/tela-pagina.webp"><img src="img/tela-pagina.jpg" width="540" height="1169" loading="lazy" alt="Página da barbearia com logo, equipe e botão Agendar horário"></picture><figcaption>A página da sua barbearia</figcaption></figure>
+      <figure><picture><source type="image/webp" srcset="img/tela-agendar.webp"><img src="img/tela-agendar.jpg" width="540" height="1169" loading="lazy" alt="Tela de agendamento com dias e horários livres"></picture><figcaption>O cliente escolhendo o horário</figcaption></figure>
+      <figure><picture><source type="image/webp" srcset="img/tela-agenda.webp"><img src="img/tela-agenda.jpg" width="540" height="1169" loading="lazy" alt="Agenda do dia no painel do barbeiro"></picture><figcaption>A agenda do dia, no seu celular</figcaption></figure>
+      <figure><picture><source type="image/webp" srcset="img/tela-relatorios.webp"><img src="img/tela-relatorios.jpg" width="540" height="1169" loading="lazy" alt="Financeiro com o lucro do mês, entradas e saídas"></picture><figcaption>O lucro real do mês</figcaption></figure>
     </div>
   </section>
 
-  <section class="band" id="planos">
-    <h2><span class="olho">Preços</span>Planos <em>sem surpresa</em></h2>
-    <ul class="selos"><li>14 dias grátis</li><li>Sem fidelidade</li><li>Cartão, Pix ou boleto</li></ul>
-    <div class="planos" id="lPlanos">
-      <div class="plano"><h3>Solo</h3><p>Para quem atende sozinho.</p><p class="lim">1 barbeiro</p><a class="btn btn-sec" href="cadastro" data-link-l="/cadastro">Começar teste grátis</a></div>
-      <div class="plano destaque"><h3>Equipe</h3><p>Até 5 barbeiros, cada um com sua agenda.</p><p class="lim">Até 5 barbeiros</p><a class="btn" href="cadastro" data-link-l="/cadastro">Começar teste grátis</a></div>
-      <div class="plano"><h3>Ilimitado</h3><p>Barbeiros sem limite e relatórios por profissional.</p><p class="lim">Barbeiros ilimitados</p><a class="btn btn-sec" href="cadastro" data-link-l="/cadastro">Começar teste grátis</a></div>
+  <section class="v-sec v-quadro-sec">
+    <div class="v-sec-cab"><h2>O que vem junto</h2>
+      <p>Igual em todos os planos. A única diferença entre eles é quantos barbeiros usam.</p></div>
+    <div class="v-quadro">
+      <ul>
+        <li><b>Link próprio da barbearia</b><span>para a bio do Instagram e o WhatsApp</span></li>
+        <li><b>Atendente virtual</b><span>responde preço, horário e endereço e já marca o cliente</span></li>
+        <li><b>App com o seu logo</b><span>o cliente instala pelo navegador</span></li>
+        <li><b>Cor e fotos da sua casa</b><span>várias fotos por serviço, capa e a cor que é sua</span></li>
+        <li><b>Agenda de cada barbeiro</b><span>cada um entra com o próprio login</span></li>
+        <li><b>Encaixes, folgas e feriados</b><span>bloqueie o que quiser, quando quiser</span></li>
+      </ul>
+      <ul>
+        <li><b>Financeiro do mês</b><span>entradas, contas fixas, despesas e lucro</span></li>
+        <li><b>Comissão por barbeiro</b><span>calculada sozinha, sem calculadora</span></li>
+        <li><b>Planos mensais para clientes</b><span>o cliente assina e corta sem pagar a cada vez</span></li>
+        <li><b>Venda de produtos</b><span>pomada, óleo e bebida com estoque</span></li>
+        <li><b>QR Code para o balcão</b><span>pronto para imprimir</span></li>
+        <li><b>Suporte pelo WhatsApp</b><span>com quem fez o sistema</span></li>
+      </ul>
     </div>
-    <div class="inclui"><b>Todos os planos incluem:</b>
-      <ul><li>Agenda online com link próprio</li><li>App instalável com o seu logo</li><li>Painel para dono e barbeiros</li><li>Financeiro, relatórios e comissão</li><li>Planos de fidelidade para os clientes</li><li>QR Code para o balcão</li><li>Suporte pelo WhatsApp</li></ul></div>
   </section>
 
-  <section class="band" id="perguntas">
-    <h2><span class="olho">Dúvidas</span>Perguntas <em>frequentes</em></h2>
-    <details class="faq"><summary>O cliente precisa baixar algum app?</summary><p>Não. Ele abre o link da barbearia e agenda. Se quiser, instala na tela inicial pelo próprio navegador, com o ícone da sua barbearia.</p></details>
-    <details class="faq"><summary>O cliente precisa criar conta?</summary><p>Não. Ele só digita o nome (e o WhatsApp, se você quiser pedir). Os horários dele ficam salvos no celular.</p></details>
-    <details class="faq"><summary>E se dois clientes tentarem o mesmo horário?</summary><p>O sistema confere na hora de salvar. O segundo recebe o aviso e escolhe outro horário.</p></details>
-    <details class="faq"><summary>Cada barbeiro tem login próprio?</summary><p>Sim. O dono envia um convite e o barbeiro cria a senha dele. Ele só enxerga a própria agenda e os próprios ganhos.</p></details>
-    <details class="faq"><summary>Como funciona o pagamento?</summary><p>Mensal, no cartão de crédito (cobrança automática), Pix ou boleto, pela página segura do Asaas. O LKBarber não vê os dados do seu cartão.</p></details>
-    <details class="faq"><summary>Tem fidelidade? Como cancelo?</summary><p>Não tem fidelidade. Você cancela pelo próprio painel e a agenda funciona até o fim do período já pago.</p></details>
-    <details class="faq"><summary>O que acontece depois do teste grátis?</summary><p>Você escolhe um plano para continuar. Sem plano, a agenda online pausa, mas seus dados ficam guardados.</p></details>
-    <details class="faq"><summary>E os dados dos meus clientes?</summary><p>Ficam protegidos e só a sua barbearia vê. Veja a <a href="privacidade/">Política de Privacidade</a>.</p></details>
+  <section class="v-sec" id="planos">
+    <div class="v-sec-cab"><h2>Planos</h2>
+      <p>Mensal, sem fidelidade. Cartão, Pix ou boleto. Cancele pelo próprio painel.</p></div>
+    <div class="v-planos" id="lPlanos">
+      <div class="v-plano"><b>Solo</b><span>1 barbeiro</span><a class="v-btn v-btn-linha" href="cadastro" data-link-l="/cadastro">Testar grátis</a></div>
+      <div class="v-plano"><b>Equipe</b><span>Até 3 barbeiros</span><a class="v-btn v-btn-linha" href="cadastro" data-link-l="/cadastro">Testar grátis</a></div>
+      <div class="v-plano"><b>Ilimitado</b><span>Barbeiros sem limite</span><a class="v-btn v-btn-linha" href="cadastro" data-link-l="/cadastro">Testar grátis</a></div>
+    </div>
   </section>
 
-  <section class="band cta-final">
-    <h2>Comece hoje. <em>Em 5 minutos</em> sua agenda está no ar.</h2>
-    <div class="l-ctas"><a class="btn btn-grande" href="cadastro" data-link-l="/cadastro">Criar minha barbearia grátis</a>
-      <a class="btn btn-grande btn-ok" id="waVendas" href="https://wa.me/5538998504119?text=Ol%C3%A1!%20Quero%20saber%20mais%20sobre%20o%20LKBarber." target="_blank" rel="noopener">Tirar dúvidas no WhatsApp</a></div>
+  <section class="v-sec v-duvidas" id="perguntas">
+    <div class="v-sec-cab"><h2>Dúvidas de quem está começando</h2></div>
+    <dl>
+      <div><dt>O cliente precisa baixar algum app?</dt><dd>Não. Ele abre o link e agenda. Se quiser, instala na tela inicial pelo navegador, com o ícone da sua barbearia.</dd></div>
+      <div><dt>E se dois clientes tentarem o mesmo horário?</dt><dd>O sistema confere na hora de salvar. O segundo recebe o aviso e escolhe outro horário.</dd></div>
+      <div><dt>O atendente virtual marca horário de verdade?</dt><dd>Marca. Ele mostra os horários livres, pede o nome e confirma. O horário cai direto na agenda do barbeiro.</dd></div>
+      <div><dt>Cada barbeiro tem login próprio?</dt><dd>Sim. Você manda um convite e ele cria a senha. Ele só vê a própria agenda e os próprios ganhos.</dd></div>
+      <div><dt>O que acontece depois do teste grátis?</dt><dd>Você escolhe um plano para continuar. Sem plano, a agenda online pausa, mas os seus dados ficam guardados.</dd></div>
+      <div><dt>E os dados dos meus clientes?</dt><dd>Só a sua barbearia vê. Leia a <a href="privacidade/">Política de Privacidade</a>.</dd></div>
+    </dl>
+  </section>
+
+  <section class="v-fim">
+    <h2>Seu link pode estar na bio ainda hoje.</h2>
+    <p>Cadastro em um minuto: nome da barbearia, endereço do link e sua senha.</p>
+    <div class="v-ctas"><a class="v-btn" href="cadastro" data-link-l="/cadastro">Criar minha barbearia grátis</a>
+      <a class="v-btn v-btn-linha" id="waVendas" href="https://wa.me/5538998504119?text=Ol%C3%A1!%20Quero%20saber%20mais%20sobre%20o%20LKBarber." target="_blank" rel="noopener">Falar no WhatsApp</a></div>
   </section>
 </div>
 </main>
@@ -221,5 +168,6 @@
 <script src="js/cliente.js"></script>
 <script src="js/painel.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/chat.js"></script>
 </body>
 </html>

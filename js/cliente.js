@@ -33,6 +33,8 @@
       { id: "meus", txt: "Meus", href: (base || "") + "/meus" }, { id: "info", txt: "Info", href: (base || "") + "/info" }] });
     const painelUrl = `https://${U.dominioRaiz()}/painel`;
     U.rodapeHTML(`<a href="${esc(painelUrl)}" class="link-painel">Área do barbeiro</a><small class="lukdev">Agenda por <a href="https://${esc(U.dominioRaiz())}/" data-link>${esc(P.nome)}</a> · <a href="/privacidade/">Privacidade</a></small>`);    app().onclick = null;
+    U.aplicarTema(d.cfg.cor || null);
+    if (window.Chat) window.Chat.mostrar(atual, { rotaHref, fotosServ, guardarAgendamento });
     if (!A.liberada(d.b, U.hoje()) && view === "agendar") return pausada();
     ({ inicio, agendar, meus, info })[view]();
   }
@@ -101,8 +103,8 @@
     ${prox ? `<div class="band band-curta"><a class="meu-prox" href="${esc(rotaHref("/meus"))}" data-link><span class="mp-data"><small>${esc(diaRel(prox.data))}</small><b>${esc(prox.hora)}</b></span>
       <span class="mp-txt"><small>Seu próximo horário</small><b>${esc(prox.servico)}${prox.prof ? " com " + esc(prox.prof) : ""}</b></span><span class="mp-seta" aria-hidden="true">›</span></a></div>` : ""}
     ${lib ? `<div class="band"><div class="sec-cab"><h2>Horários livres</h2><small id="livresQuando"></small></div><div class="livres" id="livres">${"<span class=\"sk\"></span>".repeat(6)}</div></div>` : ""}
-    <div class="band"><h2>Serviços</h2><div class="serv-cards">${cfg.servicos.map(s => { const f = fotoServ(s), noPlano = pacs.some(pc => cobre(pc, s.id));
-      return `<article class="serv-card">${f ? `<button class="sc-foto" data-zoom="${esc(f)}" data-tit="${esc(s.nome)}" aria-label="Ver foto de ${esc(s.nome)}"><img src="${esc(f)}" alt="" width="64" height="64" loading="lazy"></button>` : `<span class="sc-foto sc-ic">${IC.tesoura}</span>`}
+    <div class="band"><h2>Serviços</h2><div class="serv-cards">${cfg.servicos.map(s => { const fs = fotosServ(s), f = fs[0], noPlano = pacs.some(pc => cobre(pc, s.id));
+      return `<article class="serv-card">${f ? `<button class="sc-foto" data-galeria="${esc(s.id)}" aria-label="Ver ${fs.length > 1 ? fs.length + " fotos" : "foto"} de ${esc(s.nome)}"><img src="${esc(f)}" alt="" width="64" height="64" loading="lazy">${fs.length > 1 ? `<span class="sc-qtd">${fs.length}</span>` : ""}</button>` : `<span class="sc-foto sc-ic">${IC.tesoura}</span>`}
         <div class="sc-txt"><b>${esc(s.nome)}</b><small>${esc(durTxt(s.dur))}${s.desc ? " · " + esc(s.desc) : ""}</small>${noPlano && !todosNoPlano ? `<span class="sc-plano">Incluso no plano</span>` : ""}</div>
         <div class="sc-dir"><span class="preco">${money(s.preco)}</span>${lib ? `<button class="btn btn-mini" data-serv="${esc(s.id)}" aria-label="Agendar ${esc(s.nome)}">Agendar</button>` : ""}</div></article>`; }).join("")}</div></div>
     ${pacs.length ? `<div class="band" id="planos"><h2>Planos <em>mensais</em></h2><p class="sub">Pague um valor por mês e corte sem pensar no preço. O pagamento é feito direto na barbearia.</p>
@@ -209,11 +211,28 @@
     };
   }
 
-  const fotoServ = s => s.foto && s.foto.v ? S.fotoURL(atual.b.id, "serv-" + s.id + ".webp", s.foto.v) : null;
+  const fotosServ = s => S.fotosServURL(atual.b.id, s);
+  const fotoServ = s => fotosServ(s)[0] || null;
+  function galeria(sid, ini) {
+    const s = atual.cfg.servicos.find(x => x.id === sid); if (!s) return;
+    const l = fotosServ(s); if (!l.length) return;
+    const m = U.modal(`<figure class="galeria"><div class="gal-trilho" tabindex="0" aria-label="Fotos de ${esc(s.nome)}">${l.map((u, i) => `<img src="${esc(u)}" alt="${esc(s.nome)}, foto ${i + 1} de ${l.length}" width="480" height="480" ${i ? `loading="lazy"` : ""}>`).join("")}</div>
+      ${l.length > 1 ? `<div class="gal-pontos">${l.map((_, i) => `<button type="button" data-ir="${i}" aria-label="Foto ${i + 1}"></button>`).join("")}</div>` : ""}
+      <figcaption><b>${esc(s.nome)}</b><span>${money(s.preco)} · ${esc(durTxt(s.dur))}${s.desc ? " · " + esc(s.desc) : ""}</span></figcaption></figure>
+      <div class="pilha">${A.liberada(atual.b, U.hoje()) ? `<button class="btn" id="galAgendar">Agendar ${esc(s.nome)}</button>` : ""}<button class="btn btn-sec" data-fechar>Fechar</button></div>`);
+    const tr = m.querySelector(".gal-trilho"), pts = [...m.querySelectorAll("[data-ir]")];
+    const marcar = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); pts.forEach((p, j) => p.classList.toggle("on", i === j)); };
+    pts.forEach(p => p.onclick = () => tr.scrollTo({ left: tr.clientWidth * +p.dataset.ir, behavior: "smooth" }));
+    tr.onscroll = marcar; tr.onkeydown = e => { if (e.key === "ArrowRight") tr.scrollBy({ left: tr.clientWidth, behavior: "smooth" }); if (e.key === "ArrowLeft") tr.scrollBy({ left: -tr.clientWidth, behavior: "smooth" }); };
+    requestAnimationFrame(() => { if (ini) tr.scrollLeft = tr.clientWidth * ini; marcar(); });
+    const ag = m.querySelector("#galAgendar"); if (ag) ag.onclick = () => { pre = { serv: s.id }; U.fecharModal(); U.go(rotaHref("/agendar")); };
+  }
+  function guardarAgendamento(ag) { ls.set("bb_meus", ls.get("bb_meus", []).concat(ag)); if (ag.nome) ls.set("bb_nome", ag.nome); }
   const fotoProd = p => p.foto_v ? S.fotoURL(atual.b.id, "prod-" + p.id + ".webp", p.foto_v) : null;
   function ligarZoom(raiz) {
     if (!raiz || raiz._zoom) return; raiz._zoom = true;
     raiz.addEventListener("click", e => {
+      const gz = e.target.closest("[data-galeria]"); if (gz) { e.preventDefault(); e.stopPropagation(); return galeria(gz.dataset.galeria); }
       const z = e.target.closest("[data-zoom]"); if (!z) return;
       e.preventDefault(); e.stopPropagation();
       U.modal(`<figure class="zoom"><img src="${esc(z.dataset.zoom)}" alt="${esc(z.dataset.tit || "")}"><figcaption>${esc(z.dataset.tit || "")}</figcaption></figure><button class="btn btn-sec" data-fechar style="width:100%">Fechar</button>`);
@@ -249,7 +268,7 @@
     if (st.prof && !profs.some(p => p.id === st.prof)) st.prof = "";
     if (pre) { ["serv", "prof", "dia", "hora"].forEach(k => { if (pre[k] != null) st[k] = pre[k]; }); pre = null; }
     $("#escServ").innerHTML = cfg.servicos.map(s => { const f = fotoServ(s);
-      return `<label class="op ${f ? "op-foto" : ""}"><input type="radio" name="serv" value="${esc(s.id)}" ${st.serv === s.id ? "checked" : ""}><span>${f ? `<img src="${esc(f)}" alt="" width="40" height="40" loading="lazy" data-zoom="${esc(f)}" data-tit="${esc(s.nome)}" title="Toque para ampliar">` : ""}<b>${esc(s.nome)}</b><small>${money(s.preco)} · ${esc(durTxt(s.dur))}</small></span></label>`; }).join("");
+      return `<label class="op ${f ? "op-foto" : ""}"><input type="radio" name="serv" value="${esc(s.id)}" ${st.serv === s.id ? "checked" : ""}><span>${f ? `<img src="${esc(f)}" alt="" width="40" height="40" loading="lazy" data-galeria="${esc(s.id)}" title="Toque para ver as fotos">` : ""}<b>${esc(s.nome)}</b><small>${money(s.preco)} · ${esc(durTxt(s.dur))}</small></span></label>`; }).join("");
     ligarZoom($("#escServ"));
     if (varios) $("#escProf").innerHTML = [{ id: "", nome: "Qualquer um", sub: "mais horários" }].concat(profs).map(p =>
       `<label class="op"><input type="radio" name="prof" value="${esc(p.id)}" ${st.prof === p.id ? "checked" : ""}><span><span class="avatar">${p.id ? esc(U.iniciais(p.nome)) : "★"}</span><b>${esc(p.nome)}</b>${p.sub ? `<small>${p.sub}</small>` : ""}</span></label>`).join("");
@@ -328,7 +347,7 @@
       const cod = usaPlano(s) ? plano.codigo : null;
       const r = await S.agendar(atual.slug, { servico_id: st.serv, prof_id: st.prof || null, nome, telefone: tel, data: st.dia, hora: st.hora, codigo: cod });
       const ag = { id: r.id, token: r.token, slug: atual.slug, data: st.dia, hora: st.hora, dur: s.dur, servico: s.nome, servico_id: s.id, preco: cod ? 0 : s.preco, plano: !!cod, nome, prof: r.prof_nome || "", prof_id: st.prof || "" };
-      ls.set("bb_meus", ls.get("bb_meus", []).concat(ag)); ls.set("bb_nome", nome); if (tel) ls.set("bb_tel", tel);
+      guardarAgendamento(ag); if (tel) ls.set("bb_tel", tel);
       st.hora = null;
       U.modal(`<div class="ticket"><span class="tag agendado">Confirmado</span><p class="quando">${esc(fmtData(ag.data, true))} · ${esc(ag.hora)}</p>
         <p>${esc(ag.servico)} · ${ag.plano ? "pelo plano" : money(ag.preco)}${ag.prof ? "<br>com " + esc(ag.prof) : ""}</p></div>

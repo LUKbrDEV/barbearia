@@ -55,10 +55,26 @@
   const normBl = b => Object.assign({}, b, { ini: t5(b.ini), fim: t5(b.fim) });
   const q = encodeURIComponent;
   const fotoURL = (bid, arq, v) => v ? `${URL_}/storage/v1/object/public/logos/${bid}/${arq}?v=${v}` : null;
+  // fotos dos serviços: s.fotos = [{ k, v }] (arquivo serv-ID-K.webp); o formato antigo s.foto = { v } vira k = ""
+  const nomeFotoServ = (id, k) => k ? `serv-${id}-${k}.webp` : `serv-${id}.webp`;
+  const fotosDoServ = s => (s && Array.isArray(s.fotos) ? s.fotos : s && s.foto && s.foto.v ? [{ k: "", v: s.foto.v }] : []).filter(f => f && f.v);
+  const fotosServURL = (bid, s) => fotosDoServ(s).map(f => `${URL_}/storage/v1/object/public/logos/${bid}/${nomeFotoServ(s.id, f.k)}?v=${f.v}`);
   const logoURL = (bid, logo, arq = "icon-512.png") => logo && logo.v ? `${URL_}/storage/v1/object/public/logos/${bid}/${arq}?v=${logo.v}` : null;
 
   window.Store = {
-    configurado: true, slugOk, logoURL, fotoURL,
+    configurado: true, slugOk, logoURL, fotoURL, nomeFotoServ, fotosDoServ, fotosServURL,
+    async apagarArquivo(bid, nome) {
+      const t = await token(); if (!t) return;
+      await fetch(`${URL_}/storage/v1/object/logos/${bid}/${nome}`, { method: "DELETE", headers: { apikey: KEY, Authorization: "Bearer " + t } }).catch(() => {});
+    },
+    async chat(slug, mensagens, contexto) {
+      let r;
+      try { r = await fetch(URL_ + "/functions/v1/chatbot", { method: "POST", headers: headers(null), body: JSON.stringify({ slug, mensagens, contexto }) }); }
+      catch { throw new Error("offline"); }
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.texto) throw new Error((j && j.erro) || "indisponivel");
+      return j;
+    },
     async planos() { return ((await sb("/rest/v1/planos?ativo=eq.true&order=ordem")) || []).map(p => Object.assign(p, { preco: Number(p.preco) })); },
     async publico(slug) {
       const r = await rpc("dados_publicos", { p_slug: slug }); if (!r) return null;
